@@ -12,14 +12,19 @@ const ASSETS = {
   MEDI:{name:'Medira Pharma', cat:'aktie', p:92.5, vol:0.0017, dec:2, lvl:4, d:'Medikamente, Studien, Zulassungen'},
   WEIZ:{name:'Weizen', cat:'rohstoff', p:612, vol:0.0016, dec:1, lvl:4, d:'Wetter und Ernten bestimmen den Preis'},
   QBIT:{name:'Qubit Systems', cat:'aktie', p:74, vol:0.0035, dec:2, lvl:5, d:'Quantencomputer: Hype oder Zukunft?'},
-  DOGZ:{name:'Dogz Coin', cat:'krypto', p:0.1840, vol:0.0075, dec:4, lvl:6, d:'Meme-Coin. Kann alles. Vor allem fallen.'}
+  DOGZ:{name:'Dogz Coin', cat:'krypto', p:0.1840, vol:0.0075, dec:4, lvl:6, d:'Meme-Coin. Kann alles. Vor allem fallen.'},
+  KUPF:{name:'Kupfer', cat:'rohstoff', p:8.92, vol:0.0017, dec:3, lvl:7, d:'Steckt in jedem Kabel und jedem E-Auto'},
+  PIXL:{name:'Pixel Games', cat:'aktie', p:38.5, vol:0.0027, dec:2, lvl:7, d:'Spielestudio. Ein Hit, und der Kurs fliegt'},
+  VOLT:{name:'Volt Coin', cat:'krypto', p:12.6, vol:0.0055, dec:3, lvl:8, d:'Energie-Token mit riesigen Ausschlägen'},
+  BANK:{name:'Hanse Bank', cat:'aktie', p:54.2, vol:0.0015, dec:2, lvl:8, d:'Solide Bank. Hängt stark an den Zinsen'},
+  KAFE:{name:'Kaffee', cat:'rohstoff', p:186, vol:0.0023, dec:2, lvl:9, d:'Frost in Brasilien? Dann wird er teuer'}
 };
 const CATS = [['all','Alle'],['aktie','Aktien'],['krypto','Krypto'],['rohstoff','Rohstoffe']];
 const CATN = {aktie:'Aktie', krypto:'Krypto', rohstoff:'Rohstoff'};
 
 const TITLES = ['Lehrling','Chartleser','Händler','Analyst','Stratege','Profi','Fondsmanager','Marktmeister','Börsenhai','Wall-Street-Wolf','Hedgefonds-Boss','Börsenlegende'];
 const LEVS = [[1,1],[2,2],[5,3],[10,5],[20,7]]; // [Hebel, ab Level]
-const THEMES = [['indigo','Indigo',1,'#7a8fff'],['neon','Neon',2,'#22d3ee'],['sunset','Sunset',3,'#ff7a50'],['gold','Gold',5,'#f5c542'],['rose','Rosé',6,'#ff6fa1'],['forest','Wald',7,'#3ddc97'],['mono','Mono',9,'#a39db0']];
+const THEMES = [['indigo','Indigo',1,'#7a8fff'],['platin','Platin',99,'#e5e4e2'],['neon','Neon',2,'#22d3ee'],['sunset','Sunset',3,'#ff7a50'],['gold','Gold',5,'#f5c542'],['rose','Rosé',6,'#ff6fa1'],['forest','Wald',7,'#3ddc97'],['mono','Mono',9,'#a39db0']];
 const BONUS = {4:'Startbonus: +2.500 €', 8:'Startbonus: +10.000 €', 10:'Goldener Rang-Rahmen', 12:'Ewiger Ruhm'};
 
 const PHASES = [
@@ -55,7 +60,12 @@ const SPECIAL = {
   OILX:{pos:['Förderländer kürzen Ölproduktion','Konflikt in Förderregion: Öl wird knapp'],neg:['Förderländer drehen den Ölhahn auf','Milder Winter: weniger Ölbedarf']},
   GLDX:{pos:['Zentralbanken kaufen Gold in Rekordmenge'],neg:['Starker Euro drückt den Goldpreis']},
   WEIZ:{pos:['Dürre bedroht Weizenernte','Exportstopp großer Weizenländer'],neg:['Rekordernte: Weizen im Überfluss']},
-  SILV:{pos:['Solarboom erhöht Silberbedarf'],neg:['Industrie braucht weniger Silber']}
+  SILV:{pos:['Solarboom erhöht Silberbedarf'],neg:['Industrie braucht weniger Silber']},
+  KUPF:{pos:['E-Auto-Boom: Kupfer wird knapp','Mine in Chile wegen Streik geschlossen'],neg:['Bauflaute drückt Kupferpreis']},
+  PIXL:{pos:['Pixel Games: Neues Spiel bricht Verkaufsrekord','Trailer von Pixel Games geht viral'],neg:['Pixel Games verschiebt Mega-Spiel um ein Jahr','Bugs und Abstürze: Spieler stürmen gegen Pixel Games']},
+  VOLT:{pos:['Stromkonzern zahlt mit Volt Coin'],neg:['Volt-Coin-Börse friert Auszahlungen ein']},
+  BANK:{pos:['Hanse Bank verdient an höheren Zinsen prächtig'],neg:['Hanse Bank muss Milliarde abschreiben','Kunden heben massenhaft Geld ab: Sorge um Hanse Bank']},
+  KAFE:{pos:['Frost in Brasilien vernichtet Kaffeeernte'],neg:['Rekordernte: Kaffee so billig wie lange nicht']}
 };
 const MACRO = [
   {t:'Zentralbank senkt überraschend die Zinsen', fx:{aktie:1,krypto:1,rohstoff:.5}},
@@ -67,7 +77,12 @@ const MACRO = [
   {t:'Großbanken steigen in den Kryptohandel ein', fx:{krypto:1.2}},
   {t:'Handelsabkommen unterzeichnet', fx:{aktie:.8,rohstoff:.6}},
   {t:'Geopolitische Spannungen nehmen zu', fx:{aktie:-.7,rohstoff:.9}, gold:1.3},
-  {t:'Tech-Rally: Anleger stürzen sich auf Zukunftswerte', fx:{aktie:.8}, only:['NOVA','QBIT','VELO','AURA']}
+  {t:'Tech-Rally: Anleger stürzen sich auf Zukunftswerte', fx:{aktie:.8}, only:['NOVA','QBIT','VELO','AURA','PIXL']},
+  {t:'Bankenkrise: Sorge um das Finanzsystem', fx:{aktie:-1,krypto:.6}, gold:1.4},
+  {t:'Rekordhitze und Dürre in mehreren Anbaugebieten', fx:{rohstoff:.8}, only:['WEIZ','KAFE']},
+  {t:'Chinas Wirtschaft wächst stärker als erwartet', fx:{rohstoff:1,aktie:.4}, only:['KUPF','OILX','SILV','NOVA','VELO']},
+  {t:'Krypto-Winter: Anleger ziehen Geld ab', fx:{krypto:-1.3}},
+  {t:'Halving-Euphorie erfasst den Kryptomarkt', fx:{krypto:1.3}}
 ];
 
 const MISSIONS = [
@@ -126,7 +141,7 @@ const ACH = [
   {id:'lev20', i:'🌋', t:'Wahnsinn', d:'Gewinn mit 20× Hebel', x:150, f:s=>s.st.lev20>=1},
   {id:'liq', i:'💥', t:'Lehrgeld', d:'Werde einmal liquidiert', x:20, f:s=>s.st.liq>=1},
   {id:'allcat', i:'🌍', t:'Allrounder', d:'Gewinne in allen drei Kategorien', x:60, f:s=>s.st.catWins&&Object.keys(s.st.catWins).length>=3},
-  {id:'allsym', i:'🗺️', t:'Weltenbummler', d:'Jeden der 12 Werte gehandelt', x:200, f:s=>Object.keys(s.st.perSym||{}).length>=12},
+  {id:'allsym', i:'🗺️', t:'Weltenbummler', d:'Jeden einzelnen Wert gehandelt', x:300, f:s=>Object.keys(s.st.perSym||{}).length>=Object.keys(ASSETS).length},
   {id:'day5', i:'☀️', t:'Guter Tag', d:'Einen Handelstag mit +5 % abgeschlossen', x:80, f:s=>s.best!=null&&s.best>=5},
   {id:'day10', i:'🌞', t:'Traumtag', d:'Einen Handelstag mit +10 % abgeschlossen', x:200, f:s=>s.best!=null&&s.best>=10},
   {id:'days7', i:'📅', t:'Eine Woche', d:'7 Handelstage gespielt', x:60, f:s=>s.st.days>=7},
@@ -143,8 +158,50 @@ const ACH = [
   {id:'lvl10', i:'🦈', t:'Börsenhai', d:'Level 10 erreicht', x:0, f:(s,l)=>l>=10},
   {id:'draw', i:'✏️', t:'Chart-Künstler', d:'10 Linien in den Chart gezeichnet', x:30, f:s=>s.st.draws>=10},
   {id:'dogz', i:'🐶', t:'Zum Mond', d:'1.000 € Gewinn mit Dogz Coin', x:150, f:s=>(s.st.perSym.DOGZ||0)>=1000},
-  {id:'gold', i:'🪙', t:'Goldfinger', d:'1.000 € Gewinn mit Gold', x:100, f:s=>(s.st.perSym.GLDX||0)>=1000}
+  {id:'gold', i:'🪙', t:'Goldfinger', d:'1.000 € Gewinn mit Gold', x:100, f:s=>(s.st.perSym.GLDX||0)>=1000},
+  {id:'wheel', i:'🎡', t:'Dreh am Rad', d:'Das Glücksrad gedreht', x:20, f:s=>s.st.spins>=1},
+  {id:'wheel30', i:'🎰', t:'Radprofi', d:'30-mal am Glücksrad gedreht', x:150, f:s=>s.st.spins>=30},
+  {id:'jackpot', i:'🤑', t:'Jackpot!', d:'Den Rad-Jackpot geknackt', x:300, f:s=>s.st.jackpots>=1},
+  {id:'shop1', i:'🛒', t:'Investition', d:'Erstes Upgrade im Shop gekauft', x:30, f:s=>s.st.buys>=1},
+  {id:'shopall', i:'🏦', t:'Voll ausgestattet', d:'Alle Upgrades auf Maximum', x:500, f:s=>s.st.maxed>=1},
+  {id:'shield', i:'🧱', t:'Gerettet', d:'Ein Schutzschild hat dich gerettet', x:40, f:s=>s.st.shields>=1},
+  {id:'insider', i:'🕵️', t:'Gut vernetzt', d:'Gewinn nach einem Insider-Tipp', x:80, f:s=>s.st.insiderWins>=1},
+  {id:'promo', i:'⬆️', t:'Aufstieg', d:'In eine höhere Liga aufgestiegen', x:100, f:s=>s.st.promos>=1},
+  {id:'champ', i:'🏅', t:'Saisonsieger', d:'Eine Liga-Saison auf Platz 1 beendet', x:250, f:s=>s.st.champs>=1},
+  {id:'diamond', i:'💠', t:'Diamant', d:'Die Diamant-Liga erreicht', x:400, f:s=>s.league&&s.league.tier>=4},
+  {id:'legend', i:'🌌', t:'Legendenliga', d:'Die höchste Liga erreicht', x:800, f:s=>s.league&&s.league.tier>=5},
+  {id:'ipo', i:'🔔', t:'Börsengang', d:'Deinen ersten Börsengang gemacht', x:500, f:s=>s.prestige>=1},
+  {id:'ipo3', i:'🌠', t:'Serien-Gründer', d:'Drei Börsengänge gemacht', x:1000, f:s=>s.prestige>=3},
+  {id:'combo', i:'🧨', t:'Combo-König', d:'Combo-Multiplikator ×2 erreicht', x:200, f:s=>s.st.streak>=10},
+  {id:'trail', i:'🪝', t:'Nachgezogen', d:'Ein nachziehender Stop hat Gewinn gesichert', x:60, f:s=>s.st.trailWins>=1}
 ];
+
+// Shop: dauerhafte Upgrades (Preise je Stufe)
+const SHOP = [
+  {id:'fee', i:'🧾', t:'Rabatt-Broker', d:'Jede Stufe senkt die Gebühren um 25 %.', p:[4000,12000,30000]},
+  {id:'insider', i:'🕵️', t:'Insider-Netzwerk', d:'Stufe 1: Du erfährst oft 2 Kerzen vorher, dass eine Meldung kommt. Stufe 2: auch in welche Richtung.', p:[8000,25000]},
+  {id:'analyst', i:'🔭', t:'Analysten-Abo', d:'Zeigt im Chart eine Einschätzung zum Trend. Stufe 1 liegt zu 70 % richtig, Stufe 2 zu 85 %.', p:[6000,20000]},
+  {id:'trail', i:'🪝', t:'Nachziehender Stop', d:'Schaltet „Stop nachziehen“ frei: Der Stop-Loss wandert automatisch mit, wenn der Kurs für dich läuft.', p:[7500]},
+  {id:'zins', i:'🏦', t:'Zinskonto', d:'Freies Geld bekommt nach jedem Handelstag 0,5 % Zinsen pro Stufe.', p:[5000,15000,40000]},
+  {id:'bonus', i:'🎁', t:'VIP-Status', d:'Täglicher Login-Bonus und Challenge-Belohnung +50 % pro Stufe.', p:[6000,18000]},
+  {id:'mis', i:'📋', t:'Missions-Brett', d:'Eine zusätzliche Tagesmission (4 statt 3).', p:[5000]},
+  {id:'wheel', i:'🎡', t:'Goldenes Rad', d:'Bessere Gewinne beim Glücksrad.', p:[10000]}
+];
+const BOOST = [
+  {id:'xp2', i:'⚡', t:'XP-Turbo', d:'Doppelte XP für den aktuellen Handelstag.', p:2000},
+  {id:'shield', i:'🧱', t:'Schutzschild', d:'Der nächste Verlust-Trade wird erstattet (bis 1.500 €).', p:1500},
+  {id:'nofee', i:'🆓', t:'Gebührenfrei', d:'Keine Gebühren für den aktuellen Handelstag.', p:1000},
+  {id:'spin', i:'🎡', t:'Extra-Dreh', d:'Ein zusätzlicher Dreh am Glücksrad.', p:2500}
+];
+// Glücksrad: [Text, Art, Wert, Gewicht, Farbe-Variable]
+const WHEEL = [
+  ['250 €','cash',250,16,'acc'],['100 XP','xp',100,12,'acc2'],['750 €','cash',750,12,'up'],['XP-Turbo','boost','xp2',8,'gold'],
+  ['500 €','cash',500,14,'acc'],['Schild','boost','shield',8,'down'],['250 XP','xp',250,7,'acc2'],['2.000 €','cash',2000,6,'up'],
+  ['Gebührenfrei','boost','nofee',8,'sma'],['JACKPOT 10.000 €','cash',10000,1,'gold']
+];
+const LEAGUES = [['Bronze','🥉'],['Silber','🥈'],['Gold','🥇'],['Platin','💿'],['Diamant','💠'],['Legende','🌌']];
+const BOTS = [['Börsen-Bernd','🧔'],['Krypto-Kim','🦊'],['Gold-Gisela','👵'],['Daytrader-Dieter','😎'],['Hebel-Hanna','🤸'],['Chart-Chris','🧑‍💻'],['Bullen-Bea','🐂'],['Bären-Ben','🐻'],['Momo-Max','🚀'],['Zins-Zoe','🦉'],['Dividenden-Didi','🧓'],['Algo-Alex','🤖'],['Wolf-Werner','🐺'],['Lena Long','🦄'],['Sven Short','🦈'],['Penny-Paula','🐞'],['Fondsfrau Frieda','👩‍💼'],['Tick-Tom','⏱️']];
+
 
 const TIPS = [
   ['Stop-Loss zuerst','Profis überlegen zuerst, wie viel sie verlieren dürfen, und erst dann, was sie gewinnen könnten.'],
@@ -167,5 +224,5 @@ const TIPS = [
   ['Teilgewinne','Mit „Halbe schließen“ sicherst du einen Teil des Gewinns und lässt den Rest weiterlaufen.']
 ];
 
-return {ASSETS, CATS, CATN, TITLES, LEVS, THEMES, BONUS, PHASES, NEWS, SPECIAL, MACRO, MISSIONS, DAILY, ACH, TIPS};
+return {ASSETS, CATS, CATN, TITLES, LEVS, THEMES, BONUS, PHASES, NEWS, SPECIAL, MACRO, MISSIONS, DAILY, ACH, TIPS, SHOP, BOOST, WHEEL, LEAGUES, BOTS};
 })();

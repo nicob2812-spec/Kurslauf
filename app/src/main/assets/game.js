@@ -1,9 +1,9 @@
 // Kurslauf 2: Spiellogik
 {
 const LW = window.LightweightCharts;
-const {ASSETS, CATS, CATN, TITLES, LEVS, THEMES, BONUS, PHASES, NEWS, SPECIAL, MACRO, MISSIONS, DAILY, ACH, TIPS} = window.KD;
+const {ASSETS, CATS, CATN, TITLES, LEVS, THEMES, BONUS, PHASES, NEWS, SPECIAL, MACRO, MISSIONS, DAILY, ACH, TIPS, SHOP, BOOST, WHEEL, LEAGUES, BOTS} = window.KD;
 const $ = id => document.getElementById(id);
-const TPC = 5, DAYLEN = 120, START = 10000, FEE = 0.0005, KEEP = 600;
+const TPC = 5, DAYLEN = 120, START = 10000, FEE = 0.0005, KEEP = 480;
 const SYMS = Object.keys(ASSETS);
 const TFS = [[1,'1m'],[5,'5m'],[15,'15m']];
 const SPEEDS = [[0.5,'Langsam'],[1,'Normal'],[2,'Schnell'],[4,'Turbo']];
@@ -57,15 +57,38 @@ const buzz = (ms=12) => { if(S&&S.vib===false) return; try{ window.Android?.hapt
 const fx=$('fx'), fctx=fx.getContext('2d'); let parts=[], fxOn=false;
 function confetti(n=140){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const dpr=devicePixelRatio||1; fx.width=innerWidth*dpr; fx.height=innerHeight*dpr; fctx.setTransform(dpr,0,0,dpr,0,0);
+  fxPrep();
   const cols=['acc','acc2','up','gold','down'].map(col);
   for(let i=0;i<n;i++) parts.push({x:innerWidth/2+(Math.random()-.5)*80, y:innerHeight*.45, vx:(Math.random()-.5)*14, vy:-Math.random()*16-4, r:Math.random()*6.28, vr:(Math.random()-.5)*.4, w:6+Math.random()*6, h:4+Math.random()*4, c:pick(cols), life:120+Math.random()*60});
   if(!fxOn){ fxOn=true; requestAnimationFrame(fxLoop); }
 }
+function fxPrep(){ const dpr=devicePixelRatio||1; if(fx.width!==Math.round(innerWidth*dpr)){ fx.width=innerWidth*dpr; fx.height=innerHeight*dpr; fctx.setTransform(dpr,0,0,dpr,0,0); } }
+function coinBurst(n=10, from){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  fxPrep(); const src=(from||$('buy')).getBoundingClientRect(), dst=$('hdrEq').getBoundingClientRect(), gold=col('gold');
+  for(let i=0;i<n;i++){ const x0=src.left+src.width*Math.random(), y0=src.top+src.height*Math.random();
+    parts.push({coin:true, x0, y0, x1:dst.left+40+Math.random()*30, y1:dst.top+dst.height/2, cx:x0+(Math.random()-.5)*240, cy:Math.min(y0,dst.top)-60-Math.random()*120, t:-i*0.035, sp:.028+Math.random()*.01, r:Math.random()*6, c:gold, life:999}); }
+  if(!fxOn){ fxOn=true; requestAnimationFrame(fxLoop); }
+}
+function floatPl(v, sym){
+  if(sym!==S.sym||curTab!=='trade') return; const e=document.createElement('div'); e.className='floatpl '+(v>=0?'up':'down'); e.textContent=sgn(v,0)+' €';
+  e.style.top=(30+Math.random()*30)+'%'; $('main').append(e); setTimeout(()=>e.remove(),1700);
+}
+function shake(){ const a=document.querySelector('.app'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); buzz(50); }
+function ticker(){
+  const items=S.news.slice(0,8).map(n=>`<span class="${n.dir>0?'u':n.dir<0?'d':''}">${n.dir>0?'▲':n.dir<0?'▼':'◆'}</span> <b>${hhmm(n.t)}</b> ${esc(n.txt)}`);
+  const el=$('tickerIn'); if(!items.length){ $('ticker').classList.add('off'); return; } $('ticker').classList.remove('off');
+  const html=items.join('&nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;'); if(el.dataset.h===html) return; el.dataset.h=html; el.innerHTML=html;
+  el.style.setProperty('--dur', Math.max(20, html.length/14)+'s'); el.style.animation='none'; void el.offsetWidth; el.style.animation='';
+}
 function fxLoop(){
   fctx.clearRect(0,0,innerWidth,innerHeight);
-  parts=parts.filter(p=>p.life-->0&&p.y<innerHeight+20);
-  for(const p of parts){ p.vy+=.45; p.vx*=.99; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; fctx.save(); fctx.translate(p.x,p.y); fctx.rotate(p.r); fctx.fillStyle=p.c; fctx.globalAlpha=Math.min(1,p.life/40); fctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); fctx.restore(); }
+  parts=parts.filter(p=>p.coin?p.life>0:(p.life-->0&&p.y<innerHeight+20));
+  for(const p of parts){
+    if(p.coin){ p.t+=p.sp; if(p.t>=1){ p.life=0; if(!R.coinTick||performance.now()-R.coinTick>45){ R.coinTick=performance.now(); tone(1800+Math.random()*600,.04,'square',.025); } continue; }
+      const e=p.t<.5?2*p.t*p.t:1-(-2*p.t+2)**2/2, x=(1-e)**2*p.x0+2*(1-e)*e*p.cx+e*e*p.x1, y=(1-e)**2*p.y0+2*(1-e)*e*p.cy+e*e*p.y1, r=7*(1-.4*e);
+      fctx.save(); fctx.translate(x,y); fctx.scale(Math.abs(Math.cos(p.t*9+p.r)),1); fctx.beginPath(); fctx.arc(0,0,r,0,7); fctx.fillStyle=p.c; fctx.fill(); fctx.lineWidth=2; fctx.strokeStyle='rgba(120,80,0,.6)'; fctx.stroke(); fctx.restore(); continue; }
+    p.vy+=.45; p.vx*=.99; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; fctx.save(); fctx.translate(p.x,p.y); fctx.rotate(p.r); fctx.fillStyle=p.c; fctx.globalAlpha=Math.min(1,p.life/40); fctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); fctx.restore(); }
   if(parts.length) requestAnimationFrame(fxLoop); else { fxOn=false; fctx.clearRect(0,0,innerWidth,innerHeight); }
 }
 
@@ -124,6 +147,12 @@ function makeNews(){
     const dir=Math.random()<.5?1:-1, key=dir>0?'pos':'neg';
     const list=[...NEWS[a.cat][key], ...((SPECIAL[sym]&&SPECIAL[sym][key])||[]), ...((SPECIAL[sym]&&SPECIAL[sym][key])||[])];
     let txt=pick(list).replaceAll('{n}',a.name); const rumor=Math.random()<.2, k=6+Math.random()*8;
+    if(!rumor&&sh('insider')&&Math.random()<.65){
+      (S.pend=S.pend||[]).push({at:S.t+120, sym, dir, k, txt});
+      S.gen[sym].ins=S.t;
+      publish({txt:`Insider-Tipp: Gleich kommt eine Meldung zu ${a.name}`+(sh('insider')>=2?(dir>0?' (gute Nachricht ▲)':' (schlechte Nachricht ▼)'):''), syms:[sym], dir:sh('insider')>=2?dir:0, insider:true});
+      return;
+    }
     if(rumor){ txt='Gerücht: '+txt; const truth=Math.random()<.6; applyNews([sym],dir,k*(truth?1:.6));
       if(!truth) (S.pend=S.pend||[]).push({at:S.t+60*(3+Math.floor(Math.random()*4)), sym, dir:-dir, k:k*1.1, txt:`Dementi: ${a.name} widerspricht dem Gerücht`}); }
     else applyNews([sym],dir,k);
@@ -142,33 +171,33 @@ function flashCrash(){
 function publish(n){
   n.id=(S.nnid=(S.nnid||0)+1); n.t=S.t; n.day=S.day;
   S.news.unshift(n); S.news=S.news.slice(0,40);
-  for(const s of n.syms){ S.marks[s].push({time:S.t, position:'aboveBar', shape:'square', c:'gold', text:n.crash?'CRASH':n.rumor?'?':'N'}); }
-  drawMarks(); showNews(n); snd('news'); buzz(25);
+  for(const s of n.syms){ S.marks[s].push({time:S.t, position:'aboveBar', shape:'square', c:'gold', text:n.crash?'CRASH':n.rumor?'?':n.insider?'i':'N'}); }
+  drawMarks(); showNews(n); snd('news'); buzz(25); ticker(); if(n.crash) shake();
   if(S.npause&&S.phase==='run'){ setRun(false); toast('Spiel pausiert: Eilmeldung'); }
 }
 function showNews(n){
   const nb=$('newsbar'), one=n.syms.length===1?n.syms[0]:null;
   nb.className='newsbar show '+(n.dir>0?'pos':n.dir<0?'neg':'');
-  nb.innerHTML=`<div class="nb-t"><b>${n.crash?'Flash-Crash':n.rumor?'Gerücht':n.macro?'Weltwirtschaft':'Eilmeldung'} · ${hhmm(n.t)}</b>${esc(n.txt)}</div>`+(one&&one!==S.sym?`<button data-pick="${one}">${one} ›</button>`:'');
+  nb.innerHTML=`<div class="nb-t"><b>${n.crash?'Flash-Crash':n.insider?'🕵️ Insider':n.rumor?'Gerücht':n.macro?'Weltwirtschaft':'Eilmeldung'} · ${hhmm(n.t)}</b>${esc(n.txt)}</div>`+(one&&one!==S.sym?`<button data-pick="${one}">${one} ›</button>`:'');
   R.newsShownAt=S.t;
 }
 function hideNewsIfOld(){ if(R.newsShownAt&&S.t-R.newsShownAt>60*8){ $('newsbar').className='newsbar'; R.newsShownAt=null; } }
 
 /* ---------- Spielstart & Tage ---------- */
 function pickPhase(){ const tot=PHASES.reduce((a,p)=>a+p.w,0); let r=Math.random()*tot; for(const p of PHASES){ if((r-=p.w)<0) return p.id; } return 'normal'; }
-function newStats(){ return {opened:0,trades:0,wins:0,losses:0,sumWin:0,sumLoss:0,best:0,worst:0,streak:0,bestStreak:0,longWins:0,shortWins:0,newsWins:0,tp:0,sl:0,liq:0,lev10:0,lev20:0,perSym:{},catWins:{},days:0,green:0,bestGreen:0,allMis:0,dailyDone:0,crashWin:0,phoenix:0,broke:0,draws:0,maxEq:START,eqHist:[{d:0,eq:START}],fees:0}; }
+function newStats(){ return {opened:0,trades:0,wins:0,losses:0,sumWin:0,sumLoss:0,best:0,worst:0,streak:0,bestStreak:0,longWins:0,shortWins:0,newsWins:0,tp:0,sl:0,liq:0,lev10:0,lev20:0,perSym:{},catWins:{},days:0,green:0,bestGreen:0,allMis:0,dailyDone:0,crashWin:0,phoenix:0,broke:0,draws:0,maxEq:START,eqHist:[{d:0,eq:START}],fees:0,spins:0,jackpots:0,buys:0,maxed:0,shields:0,insiderWins:0,promos:0,champs:0,trailWins:0}; }
 function newGame(){
-  S = {v:2, ver:3, pro:false, t:Math.floor(Date.UTC(2026,0,5,9,0)/1000), sub:0, idx:0, day:1, gen:{}, data:{}, sym:'NOVA', tf:1, speed:0.5,
+  S = {v:2, ver:4, pro:false, t:Math.floor(Date.UTC(2026,0,5,9,0)/1000), sub:0, idx:0, day:1, gen:{}, data:{}, sym:'NOVA', tf:1, speed:0.5,
     ind:{sma:true,ema:false,bb:false,rsi:false,vol:false}, cash:START, pos:[], journal:[], marks:{}, draws:{},
     xp:0, best:null, dayStart:START, mis:[], dayStats:null, phase:'intro', nid:1, vib:true, snd:true, npause:false, acc:'indigo', ctype:'candle',
-    st:newStats(), ach:{}, news:[], pend:[], daily:null, login:null, mphase:'normal', nextPhase:null, lastLvl:1};
+    st:newStats(), ach:{}, news:[], pend:[], daily:null, login:null, mphase:'normal', nextPhase:null, lastLvl:1, shop:{}, boost:{}, wheel:null, league:null, prestige:0};
   for(const s of SYMS){ S.gen[s]=newGen(s); S.data[s]=[]; S.marks[s]=[]; S.draws[s]=[]; }
   R.live=false; for(let i=0;i<450*TPC;i++) advance();
   S.idx=0; startDayData();
 }
 function migrate(s){
-  S=s; S.ver=3;
-  const d={vib:true,snd:true,npause:false,acc:'indigo',ctype:'candle',ach:{},news:[],pend:[],daily:null,login:null,mphase:'normal',nextPhase:null};
+  S=s; S.oldVer=S.ver; S.ver=4;
+  const d={vib:true,snd:true,npause:false,acc:'indigo',ctype:'candle',ach:{},news:[],pend:[],daily:null,login:null,mphase:'normal',nextPhase:null,shop:{},boost:{},wheel:null,league:null,prestige:0};
   for(const k in d) if(S[k]===undefined) S[k]=d[k];
   if(!S.st){ S.st=newStats(); S.st.maxEq=Math.max(START,equity()); S.st.days=Math.max(0,S.day-1); S.st.eqHist=[{d:0,eq:START},{d:S.day,eq:equity()}]; }
   const ns=newStats(); for(const k in ns) if(S.st[k]===undefined) S.st[k]=ns[k];
@@ -181,7 +210,7 @@ function migrate(s){
 function startDayData(){
   S.mphase=S.nextPhase||(S.day===1?'normal':pickPhase()); S.nextPhase=null;
   const pool=MISSIONS.filter(m=>S.pro||!m.pro).sort(()=>Math.random()-.5);
-  S.mis=pool.slice(0,3).map(m=>({id:m.id,t:m.t,n:m.n,k:0}));
+  S.mis=pool.slice(0,3+sh('mis')).map(m=>({id:m.id,t:m.t,n:m.n,k:0}));
   S.dayStart=equity(); S.idx=0;
   S.dayStats={trades:0,wins:0,best:0,worst:0,syms:{},cats:{},news:0,achs:[]};
   for(const s of SYMS) S.marks[s]=S.marks[s].filter(m=>m.time>=S.data[s][0].time);
@@ -191,7 +220,7 @@ function startDayData(){
 function loginBonus(){
   const d=today(); if(S.login&&S.login.date===d) return 0;
   const streak=S.login&&S.login.date===today(-1)?S.login.streak+1:1;
-  const bonus=200*Math.min(streak,7);
+  const bonus=Math.round(200*Math.min(streak,7)*(1+0.5*sh('bonus')));
   S.login={date:d, streak, best:Math.max(streak,(S.login&&S.login.best)||0)};
   gift(bonus); return bonus;
 }
@@ -221,14 +250,18 @@ function dailyEv(type, v){
   D.k=k;
   if(k>=ch.n){
     D.done=true; D.streak=D.lastDone===today(-1)?D.streak+1:1; D.lastDone=today(); D.best=Math.max(D.best||0,D.streak);
-    const cash=Math.min(3500,500*D.streak); gift(cash); S.st.dailyDone++;
+    const cash=Math.round(Math.min(3500,500*D.streak)*(1+0.5*sh('bonus'))); gift(cash); S.st.dailyDone++;
     queueOver({kind:'daily', cash, streak:D.streak, t:ch.t}); addXp(150); checkAch();
   }
 }
 
 /* ---------- Konto & Trades ---------- */
 const price = sym => S.gen[sym].p;
-const gift = v => { S.cash+=v; S.dayStart+=v; };  // Geschenke zählen nicht als Handelsgewinn
+const gift = v => { S.cash+=v; S.dayStart+=v; };
+const feeRate = () => S.boost&&S.boost.nofee===S.day ? 0 : FEE*(1-0.25*((S.shop&&S.shop.fee)||0));
+const sh = id => (S.shop&&S.shop[id])||0;
+const comboMul = () => 1+0.1*Math.min(10,Math.max(0,S.st.streak));
+const xpMul = () => (S.boost&&S.boost.xp2===S.day?2:1)*(1+0.25*(S.prestige||0));  // Geschenke zählen nicht als Handelsgewinn
 const pnl = (p, px=price(p.sym)) => p.dir*(px/p.entry-1)*p.stake*p.lev;
 const equity = () => S.cash + S.pos.reduce((a,p)=>a+p.stake+Math.max(-p.stake,pnl(p)),0);
 
@@ -238,12 +271,12 @@ function open(dir){
   const stake=Math.floor(+$('stake').value), lev=+$('lev').value, px=price(sym);
   if(lev>maxLev()){ toast('Dieser Hebel ist noch gesperrt.'); return; }
   if(!(stake>=50)){ toast('Mindesteinsatz 50 €.'); return; }
-  const fee=stake*lev*FEE;
+  const fee=stake*lev*feeRate();
   if(stake+fee>S.cash){ toast('Nicht genug freies Geld.'); buzz(30); return; }
   const slp=+$('sl').value/100, tpp=+$('tp').value/100, g=S.gen[sym];
   const p={id:S.nid++, sym, dir, entry:px, stake, lev, t:S.t,
     sl: $('useSl').checked&&slp>0 ? px*(1-dir*slp) : null,
-    tp: $('useTp').checked&&tpp>0 ? px*(1+dir*tpp) : null, rsi:lastRsi(sym), news:g.nleft>0, crash:!!(R.crashUntil&&S.t<R.crashUntil)};
+    tp: $('useTp').checked&&tpp>0 ? px*(1+dir*tpp) : null, rsi:lastRsi(sym), news:g.nleft>0, insider:!!g.ins&&S.t-g.ins<=60*12, trail:sh('trail')&&$('useTrail').checked&&slp>0?slp:0, crash:!!(R.crashUntil&&S.t<R.crashUntil)};
   S.cash-=stake+fee; S.st.fees+=fee; S.pos.push(p); S.st.opened++;
   S.dayStats.syms[sym]=1; S.dayStats.cats[ASSETS[sym].cat]=1;
   if(p.sl) bump('sl3'); bump('two', Object.keys(S.dayStats.syms).length, true); bump('cats', Object.keys(S.dayStats.cats).length, true);
@@ -253,17 +286,18 @@ function open(dir){
   drawMarks(); drawPosLines(); checkAch(); ui();
 }
 function close(p, px, why){
-  const pl=Math.max(-p.stake, pnl(p,px)), fee=p.stake*p.lev*FEE*(px/p.entry), net=pl-fee;
-  S.cash+=p.stake+pl-fee; S.st.fees+=fee; S.pos=S.pos.filter(q=>q!==p);
+  const pl=Math.max(-p.stake, pnl(p,px)), fee=p.stake*p.lev*feeRate()*(px/p.entry); let net=pl-fee;
+  S.cash+=p.stake+pl-fee;
+  if(net<0&&S.boost&&S.boost.shield>0&&why!=='Börsenschluss'){ const r=Math.min(-net,1500); S.cash+=r; net+=r; S.boost.shield--; S.st.shields++; toast(`🧱 Schutzschild! ${fmtE(r,0)} erstattet`,'gold'); snd('coin'); } S.st.fees+=fee; S.pos=S.pos.filter(q=>q!==p);
   const st=S.dayStats; st.trades++; if(net>0) st.wins++; st.best=Math.max(st.best,net); st.worst=Math.min(st.worst,net);
   const L=S.st, cat=ASSETS[p.sym].cat;
   L.trades++; L.perSym[p.sym]=(L.perSym[p.sym]||0)+net; L.best=Math.max(L.best,net); L.worst=Math.min(L.worst,net);
   if(net>0){ L.wins++; L.sumWin+=net; L.streak=Math.max(0,L.streak)+1; L.bestStreak=Math.max(L.bestStreak,L.streak); if(p.dir>0) L.longWins++; else L.shortWins++;
-    if(p.news) L.newsWins++; if(p.lev>=10) L.lev10++; if(p.lev>=20) L.lev20++; L.catWins[cat]=1; if(p.crash||(R.crashUntil&&S.t<R.crashUntil&&ASSETS[p.sym])) L.crashWin++; }
+    if(p.news) L.newsWins++; if(p.insider) L.insiderWins++; if(p.trail&&why==='Stop-Loss') L.trailWins++; if(p.lev>=10) L.lev10++; if(p.lev>=20) L.lev20++; L.catWins[cat]=1; if(p.crash||(R.crashUntil&&S.t<R.crashUntil&&ASSETS[p.sym])) L.crashWin++; }
   else { L.losses++; L.sumLoss+=-net; L.streak=0; }
   if(why==='Take-Profit') L.tp++; if(why==='Stop-Loss') L.sl++; if(why==='Liquidiert') L.liq++;
   let xp=0;
-  if(net>0){ xp=5+Math.min(60,Math.round(net/25)); bump('win3'); if(p.dir<0) bump('shortwin'); if(p.lev===1) bump('nolev'); if(p.dir>0&&p.rsi!=null&&p.rsi<35) bump('rsilong'); if(p.news) bump('news'); if(net>=200) bump('big'); }
+  if(net>0){ xp=Math.round((5+Math.min(60,Math.round(net/25)))*comboMul()); bump('win3'); if(p.dir<0) bump('shortwin'); if(p.lev===1) bump('nolev'); if(p.dir>0&&p.rsi!=null&&p.rsi<35) bump('rsilong'); if(p.news) bump('news'); if(net>=200) bump('big'); }
   else if(why==='Stop-Loss') xp=2;
   if(why==='Take-Profit') bump('tp');
   bump('five');
@@ -271,7 +305,7 @@ function close(p, px, why){
   log(`${why}: ${p.sym} ${p.dir>0?'Long':'Short'}${p.part?' (½)':''}`, net);
   if(why!=='Manuell'){ toast(`${why} ${p.sym}: ${sgn(net)} €`, net>=0?'good':'bad'); }
   snd(net>=0?'win':'loss'); buzz(net>=0?25:40);
-  flash(net>=0);
+  flash(net>=0); floatPl(net, p.sym); if(net>0) coinBurst(Math.min(24,4+Math.round(net/60))); if(net<-300||why==='Liquidiert') shake();
   addXp(xp); dailyEv('close',{p,net,why}); trackEq(); checkAch();
   drawMarks(); drawPosLines();
 }
@@ -283,6 +317,7 @@ function breakEven(p){ p.sl=p.entry; drawPosLines(); toast('Stop-Loss auf Einsti
 function checkStops(){
   for(const p of [...S.pos]){
     const px=price(p.sym);
+    if(p.trail&&p.sl!=null){ const ns=px*(1-p.dir*p.trail); if(p.dir>0?ns>p.sl:ns<p.sl){ p.sl=ns; if(p.sym===S.sym) R.trailDirty=true; } }
     if(p.sl!=null && (p.dir>0?px<=p.sl:px>=p.sl)) close(p,p.sl,'Stop-Loss');
     else if(p.tp!=null && (p.dir>0?px>=p.tp:px<=p.tp)) close(p,p.tp,'Take-Profit');
     else if(pnl(p,px)<=-p.stake*.95) close(p,px,'Liquidiert');
@@ -295,15 +330,15 @@ function bump(id, v, abs){
   if(m.k>=m.n){ addXp(50); toast(`Mission erfüllt: ${m.t} (+50 XP)`,'good'); snd('coin');
     if(S.mis.every(x=>x.k>=x.n)){ S.st.allMis++; toast('Alle Missionen geschafft! 🎉','gold'); confetti(80); } }
 }
-function addXp(n){
-  if(!n) return; const l0=levelOf(S.xp); S.xp+=n; const l1=levelOf(S.xp);
+function addXp(n, raw){
+  if(!n) return; if(!raw) n=Math.round(n*xpMul()); const l0=levelOf(S.xp); S.xp+=n; const l1=levelOf(S.xp);
   if(l1>l0){ for(let l=l0+1;l<=l1;l++){ const b=l===4?2500:l===8?10000:0; if(b) gift(b); } queueOver({kind:'level', from:l0, to:l1}); checkAch(); }
 }
 function checkAch(){
   if(R.busyAch) return; R.busyAch=true;
   const l=levelOf(S.xp);
   for(const a of ACH){ if(S.ach[a.id]) continue; let ok=false; try{ ok=a.f(S,l); }catch(e){}
-    if(ok){ S.ach[a.id]=S.day; S.dayStats&&S.dayStats.achs.push(a.id); toast(`${a.i} Abzeichen: ${a.t}${a.x?` (+${a.x} XP)`:''}`,'gold'); snd('ach'); buzz(30); if(a.x){ R.busyAch=false; addXp(a.x); R.busyAch=true; } }
+    if(ok){ S.ach[a.id]=S.day; S.dayStats&&S.dayStats.achs.push(a.id); toast(`${a.i} Abzeichen: ${a.t}${a.x?` (+${a.x} XP)`:''}`,'gold'); snd('ach'); buzz(30); if(a.x){ R.busyAch=false; addXp(a.x,true); R.busyAch=true; } }
   }
   R.busyAch=false;
 }
@@ -330,7 +365,7 @@ const dayChg = s => (price(s)/dayOpen(s)-1)*100;
 
 /* ---------- Ablauf ---------- */
 function step(){
-  advance(); checkStops(); hideNewsIfOld();
+  advance(); checkStops(); hideNewsIfOld(); if(R.trailDirty&&S.sub===0){ R.trailDirty=false; drawPosLines(); }
   if(S.sub===0 && S.idx>=DAYLEN){ endDay(); }
   render(false);
   if(S.sub===0){ trackEq(); if(curTab==='mkt') renderMarkets(); if(curTab==='pos') renderPortfolio(); }
@@ -344,7 +379,9 @@ function setRun(on){
 function endDay(){
   setRun(false);
   for(const p of [...S.pos]) close(p,price(p.sym),'Börsenschluss');
-  const eq=equity(), ret=(eq/S.dayStart-1)*100, L=S.st;
+  const eq0=equity(), ret=(eq0/S.dayStart-1)*100, L=S.st;
+  const zins=Math.round(S.cash*0.005*sh('zins')); if(zins>0) S.cash+=zins;
+  const eq=equity(); const lgRes=leagueDay(ret);
   if(ret>2) bump('ret2');
   if(S.best==null||ret>S.best) S.best=ret;
   L.days++; if(ret>0){ L.green++; L.bestGreen=Math.max(L.bestGreen,L.green); } else L.green=0;
@@ -363,14 +400,16 @@ function endDay(){
       <div><span>Trades</span><b class="num">${st.trades}</b></div>
       <div><span>Trefferquote</span><b class="num">${st.trades?Math.round(st.wins/st.trades*100):0} %</b></div>
       <div><span>Bester Trade</span><b class="num">${sgn(st.best,0)} €</b></div>
-      <div><span>Missionen</span><b class="num">${S.mis.filter(m=>m.k>=m.n).length}/3</b></div>
+      <div><span>Missionen</span><b class="num">${S.mis.filter(m=>m.k>=m.n).length}/${S.mis.length}</b></div>
       <div><span>Level</span><b class="num">${levelOf(S.xp)}</b></div>
     </div>
+    ${zins>0?`<p>🏦 Zinsen auf dein freies Geld: <b class="num up">+${fmtE(zins,0)}</b></p>`:''}
+    ${lgRes}
     ${achs.length?`<p>Neue Abzeichen: <b>${achs.map(a=>a.i+' '+a.t).join(', ')}</b></p>`:''}
     <p>${broke?'Dein Konto ist leer. Du startest neu mit 10.000 €. Schaffst du es zurück auf 20.000 €? Dann gibt es das Phönix-Abzeichen.':st.trades===0?'Ohne Trades kein Gewinn. Morgen ist ein neuer Tag.':ret>=5?'Überragend gehandelt! 🚀':ret>=0?'Gut gehandelt. Das Konto geht in den nächsten Tag mit.':'Verluste gehören dazu. Achte morgen auf deine Stop-Loss-Marken.'}</p>
     <div class="phasebox"><span class="mute">Ausblick für Tag ${S.day+1}</span><b class="${phCls(np.id)}">${np.n}</b>${np.d}</div>
     <button class="primary" id="next">Tag ${S.day+1} starten</button>`);
-  $('next').onclick=()=>{ if(broke){ S.cash=START; S.pos=[]; } S.day++; startDayData(); loginCheck(); setRun(true); render(true); toast(`${phase().n}`); };
+  $('next').onclick=()=>{ if(broke){ S.cash=START; S.pos=[]; } S.day++; startDayData(); loginCheck(); setRun(true); render(true); toast(`${phase().n}`); if(R.seasonEnd){ const o=R.seasonEnd; R.seasonEnd=null; queueOver(o); } };
   save(); render(false);
 }
 const phCls = id => id==='bull'?'phase-bull':id==='bear'?'phase-bear':id==='vol'?'phase-vol':'';
@@ -411,6 +450,21 @@ function nextOver(){
       <p>Morgen gibt es eine neue Challenge. Je länger die Serie, desto höher der Bonus.</p></div>
       <button class="primary" id="ok">${wasRun?'Weiter handeln':'Super'}</button>`);
     snd('level'); confetti(100);
+  }
+  else if(o.kind==='season'){
+    const L=LEAGUES[o.tier], N=LEAGUES[o.newTier];
+    showOver(`<div class="hero">${o.rank===1?'🏆':o.newTier>o.tier?'⬆️':o.newTier<o.tier?'⬇️':'🏁'}</div><div class="center"><div class="kicker">Saison ${o.season} beendet · Liga ${L[0]}</div><h2>Platz ${o.rank} von 10</h2>
+      <p>${o.newTier>o.tier?`Aufstieg in die <b>${N[1]} ${N[0]}-Liga</b>!`:o.newTier<o.tier?`Abstieg in die ${N[1]} ${N[0]}-Liga. Nächste Saison holst du dir das zurück.`:`Du bleibst in der ${N[1]} ${N[0]}-Liga.`}</p>
+      ${o.cash?`<p>Preisgeld: <b class="num">+${fmtE(o.cash,0)}</b> und <b>+${o.xp} XP</b></p>`:''}</div>
+      <button class="primary" id="ok">${wasRun?'Weiter handeln':'Neue Saison'}</button>`);
+    snd(o.rank<=3?'level':'bell'); if(o.rank<=3) confetti(160);
+  }
+  else if(o.kind==='ipo'){
+    showOver(`<div class="hero">🔔</div><div class="center"><div class="kicker">Börsengang Nr. ${o.n}</div><h2>Deine Firma ist an der Börse!</h2>
+      <p>Du hast <b class="num">${fmtE(o.eq,0)}</b> erwirtschaftet. Ab jetzt bekommst du dauerhaft <b>+${25*o.n} % XP</b>, und neben deinem Namen leuchtet ein ⭐ mehr.</p>
+      <p>Du startest mit <b class="num">${fmtE(o.start,0)}</b> neu. Level, Abzeichen, Shop-Upgrades und Liga bleiben.</p></div>
+      <button class="primary" id="ok">Los geht's</button>`);
+    snd('level'); confetti(220);
   }
   $('ok').onclick=()=>{ R.overClosable=false; hideOver(); if(!nextOver()&&wasRun) setRun(true); };
   return true;
@@ -472,10 +526,19 @@ function setCtype(t){
 function legend(c){
   const b=R.bars; if(!c) c=b&&b[b.length-1]; if(!c) return;
   const sym=S.sym, a=ASSETS[sym], close=c.close!==undefined?c.close:c.value, ch=dayChg(sym);
-  if(!S.pro||c.open===undefined){ put('legend',`<b>${a.name}</b><span class="num ${ch>=0?'up':'down'}">${fmtP(close,sym)} (${sgn(ch)} %)</span>`+(S.ind.sma&&!S.pro?`<span style="color:${col('sma')}">— Ø 20 Kerzen</span>`:'')); return; }
+  const sig=analyst(sym);
+  if(!S.pro||c.open===undefined){ put('legend',`<b>${a.name}</b><span class="num ${ch>=0?'up':'down'}">${fmtP(close,sym)} (${sgn(ch)} %)</span>`+(S.ind.sma&&!S.pro?`<span style="color:${col('sma')}">— Ø 20 Kerzen</span>`:'')+sig); return; }
   const cc=(c.close/c.open-1)*100;
   put('legend',`<b>${sym} · ${TFS.find(x=>x[0]===S.tf)[1]}</b><span class="num">O ${fmtP(c.open,sym)}</span><span class="num">H ${fmtP(c.high,sym)}</span><span class="num">L ${fmtP(c.low,sym)}</span><span class="num ${cc>=0?'up':'down'}">C ${fmtP(c.close,sym)}</span>`+
-    (S.ind.sma?`<span style="color:${col('sma')}">SMA 20</span>`:'')+(S.ind.ema?`<span style="color:${col('ema')}">EMA 50</span>`:'')+(S.ind.bb?`<span>BB 20,2</span>`:''));
+    (S.ind.sma?`<span style="color:${col('sma')}">SMA 20</span>`:'')+(S.ind.ema?`<span style="color:${col('ema')}">EMA 50</span>`:'')+(S.ind.bb?`<span>BB 20,2</span>`:'')+sig);
+}
+function analyst(sym){
+  if(!sh('analyst')) return '';
+  R.sig=R.sig||{}; const key=sym+':'+S.t; if(!R.sig[sym]||R.sig[sym].k!==key){
+    const g=S.gen[sym], a=ASSETS[sym], drift=(g.mu+(g.nmu||0)+phase().bias*a.vol*0.1)/a.vol;
+    let d=Math.abs(drift)<0.05?0:Math.sign(drift); if(Math.random()>(sh('analyst')>=2?.85:.7)) d=d===0?pick([1,-1]):(Math.random()<.5?0:-d);
+    R.sig[sym]={k:key,d}; }
+  const d=R.sig[sym].d; return `<span class="${d>0?'up':d<0?'down':''}">🔭 ${d>0?'Analyst: eher steigend':d<0?'Analyst: eher fallend':'Analyst: seitwärts'}</span>`;
 }
 function render(full){
   const sym=S.sym, bars=agg(sym,S.tf); R.bars=bars;
@@ -573,6 +636,9 @@ function ui(){
   if(+$('lev').value>maxLev()) $('lev').value='1';
   document.querySelectorAll('[data-lev]').forEach(b=>b.classList.toggle('on',b.dataset.lev===$('lev').value));
   $('sheetHint').textContent=S.pro?'Tipp: Mit zwei Fingern kannst du den Chart zoomen.':'Zeitrahmen, Indikatoren und Zeichnen gibt es mit den Profi-Werkzeugen (Konto → Einstellungen).';
+  $('stars').textContent='⭐'.repeat(Math.min(5,S.prestige||0)); const cm=comboMul(); $('combo').textContent=`🔥×${cm.toFixed(1).replace('.',',')}`; $('combo').classList.toggle('show',S.st.streak>=2);
+  $('trailRow').classList.toggle('show',!!sh('trail'));
+  const sb=$('shopBadge'); sb.className=wheelFree()?'show dot':'';
   const ph=phase(); $('phaseLbl').textContent=ph.n; $('phaseLbl').className=phCls(ph.id);
   const eq=equity(), dp=eq-S.dayStart;
   $('eq').textContent=fmtE(eq); $('dayPnl').textContent=`${sgn(dp)} € (${sgn(dp/S.dayStart*100)} %)`; $('dayPnl').className='num '+(dp>=0?'up':'down');
@@ -590,7 +656,7 @@ function ui(){
   const pb=$('posBadge'); pb.textContent=S.pos.length; pb.classList.toggle('show',S.pos.length>0);
   const open_=S.mis.filter(m=>m.k<m.n).length+(daily().done?0:1), mb=$('misBadge'); mb.textContent=open_; mb.classList.toggle('show',open_>0);
   const nb=$('mktBadge'); nb.className=(S.news[0]&&S.news[0].id>R.seenNews&&curTab!=='mkt')?'show dot':'';
-  if(curTab==='mis') renderProgress();
+  if(curTab==='mis') renderProgress(); if(curTab==='shop') renderShop(true);
 }
 function tweenEq(target){
   if(R.eqShown==null){ R.eqShown=target; $('hdrEq').textContent=fmtE(target); return; }
@@ -647,10 +713,130 @@ function renderProgress(){
   put('achGrid',ACH.map(a=>`<button class="ach ${S.ach[a.id]?'got':''}" data-ach="${a.id}"><span class="ai">${a.i}</span><span>${a.t}</span></button>`).join(''));
   put('ranks',TITLES.map((t,i)=>{ const l=i+1, un=[...SYMS.filter(s=>ASSETS[s].lvl===l&&l>1).map(s=>ASSETS[s].name), ...LEVS.filter(x=>x[1]===l&&l>1).map(x=>`Hebel ${x[0]}×`), ...THEMES.filter(x=>x[2]===l&&l>1).map(x=>`Thema ${x[1]}`), ...(BONUS[l]?[BONUS[l]]:[])];
     return `<div class="rk ${lv>=l?'got':''}"><span class="rn">${l}</span><span><b>${t}</b><small>${un.length?un.join(' · '):l===1?'Start: Nova, Aura, Krypton, Gold':'Ruhm und Ehre'} · ${xpFor(l)} XP</small></span></div>`; }).join(''));
-  put('themes',THEMES.map(([id,n,l,c])=>`<button class="th ${S.acc===id?'on':''} ${lv<l?'lock':''}" data-theme="${id}"><i style="background:${c}"></i>${lv<l?'🔒 Lvl '+l:n}</button>`).join(''));
+  put('themes',THEMES.map(([id,n,l,c])=>{ const lk=id==='platin'?!(S.prestige>0):lv<l; return `<button class="th ${S.acc===id?'on':''} ${lk?'lock':''}" data-theme="${id}"><i style="background:${c}"></i>${lk?(id==='platin'?'🔒 Börsengang':'🔒 Lvl '+l):n}</button>`; }).join(''));
+  renderLeague(); renderIpo();
 }
 function applyAcc(){ if(S.acc&&S.acc!=='indigo') document.documentElement.dataset.acc=S.acc; else delete document.documentElement.dataset.acc; }
 function save(){ try{ localStorage.setItem('kurslauf.v2', JSON.stringify(S,(k,v)=>typeof v==='number'&&!Number.isInteger(v)?+v.toPrecision(9):v)); }catch(e){} }
+
+/* ---------- Liga gegen KI-Trader ---------- */
+function newSeason(tier, season){
+  const names=[...BOTS].sort(()=>Math.random()-.5).slice(0,9);
+  const bots=names.map(([n,i])=>({n,i,r:0,sk:(Math.random()-.4)*0.8}));
+  S.league={tier, season, day:0, me:0, bots, last:null};
+}
+function league(){ if(!S.league) newSeason(0,1); return S.league; }
+function standings(){ const L=league(); return [...L.bots.map(b=>({n:b.n,i:b.i,r:b.r})),{n:'Du',i:'🫵',r:L.me,me:true}].sort((a,b)=>b.r-a.r); }
+function myRank(){ return standings().findIndex(x=>x.me)+1; }
+function leagueDay(ret){
+  const L=league(), before=myRank();
+  L.me+=Math.max(-40,Math.min(40,ret));
+  for(const b of L.bots){ const m=0.25+0.28*L.tier+b.sk; b.r+=m+gauss()*(1.6+0.25*L.tier); }
+  L.day++; const after=myRank(); L.last=before-after;
+  let out=`<div class="phasebox"><span class="mute">${LEAGUES[L.tier][1]} ${LEAGUES[L.tier][0]}-Liga · Tag ${L.day}/7</span><b>Platz ${after} von 10 ${L.last>0?`<span class="up">▲${L.last}</span>`:L.last<0?`<span class="down">▼${-L.last}</span>`:''}</b>${after<=3?'Du bist in der Aufstiegszone!':after>=8&&L.tier>0?'Achtung, Abstiegszone!':'Die Top 3 steigen am Saisonende auf.'}</div>`;
+  if(L.day>=7){
+    const rank=after, tier=L.tier; let nt=tier;
+    if(rank<=3&&tier<LEAGUES.length-1){ nt=tier+1; S.st.promos++; }
+    else if(rank>=8&&tier>0) nt=tier-1;
+    if(rank===1) S.st.champs++;
+    const cash=rank<=3?[0,6000,3500,2000][rank]*(1+tier):rank<=6?500*(1+tier):0, xp=rank<=3?[0,250,150,100][rank]:rank<=6?40:0;
+    if(cash) S.cash+=cash; if(xp) addXp(xp);
+    R.seasonEnd={kind:'season', season:L.season, tier, newTier:nt, rank, cash, xp};
+    newSeason(nt, L.season+1); checkAch();
+  }
+  return out;
+}
+function renderLeague(){
+  const L=league(), st=standings(), T=LEAGUES[L.tier];
+  put('leagueCard',`<div class="lg-top"><span class="lgi">${T[1]}</span><span><b>${T[0]}-Liga</b><small>Saison ${L.season} · Tag ${L.day}/7 · Zählt: Tagesrendite in %</small></span></div>`+
+    st.map((x,i)=>`<div class="lgrow ${x.me?'me':''} ${i<3&&L.tier<LEAGUES.length-1?'zu':''} ${i>=7&&L.tier>0?'zd':''}"><span class="rk2">${i+1}</span><span>${x.i}</span><span>${esc(x.n)}</span><span class="num ${x.r>=0?'up':'down'}">${sgn(x.r,1)} %</span></div>`).join('')+
+    `<div class="lg-foot"><span>Grün: Aufstieg · Rot: Abstieg</span><span>Preisgeld bis ${fmtE(6000*(1+L.tier),0)}</span></div>`);
+}
+
+/* ---------- Shop ---------- */
+const shopPrice = it => it.p[sh(it.id)];
+function buyUpg(id){
+  const it=SHOP.find(x=>x.id===id), pr=shopPrice(it); if(pr==null) return;
+  if(S.cash<pr){ toast(`Dir fehlen noch ${fmtE(pr-S.cash,0)} freies Geld.`); buzz(30); return; }
+  S.cash-=pr; S.dayStart-=pr; S.shop[id]=sh(id)+1; S.st.buys++;
+  if(SHOP.every(x=>sh(x.id)>=x.p.length)) S.st.maxed=1;
+  toast(`${it.i} ${it.t} Stufe ${sh(id)} gekauft!`,'gold'); snd('level'); buzz(30); coinBurst(12,$('shopCash'));
+  checkAch(); renderShop(); ui(); save();
+}
+function buyBoost(id){
+  const it=BOOST.find(x=>x.id===id);
+  if(id==='xp2'&&S.boost.xp2===S.day||id==='nofee'&&S.boost.nofee===S.day){ toast('Läuft heute schon.'); return; }
+  if(S.cash<it.p){ toast(`Dir fehlen noch ${fmtE(it.p-S.cash,0)} freies Geld.`); buzz(30); return; }
+  S.cash-=it.p; S.dayStart-=it.p;
+  if(id==='shield') S.boost.shield=(S.boost.shield||0)+1; else if(id==='spin'){ wheelState().extra++; } else S.boost[id]=S.day;
+  toast(`${it.i} ${it.t} aktiviert`,'gold'); snd('coin'); buzz(20); renderShop(); ui(); save();
+  if(id==='spin') openWheel();
+}
+function renderShop(light){
+  $('shopCash').textContent=fmtE(S.cash,0)+' frei';
+  if(light&&R.shopCashOnly) return;
+  const W=wheelState(), free=wheelFree();
+  put('wheelCard',`<span class="wi">🎡</span><div><b>Glücksrad</b><small>${free?'Dein Gratis-Dreh für heute wartet!':W.extra?`${W.extra} Extra-${W.extra===1?'Dreh':'Drehs'} übrig`:'Nächster Gratis-Dreh morgen'}${sh('wheel')?' · Goldenes Rad':''}</small></div><button id="spinBtn" class="${free||W.extra?'go2':''}" ${free||W.extra?'':'disabled'}>Drehen</button>`);
+  put('boostGrid',BOOST.map(b=>{ const act=b.id==='shield'?S.boost.shield>0:(b.id!=='spin'&&S.boost[b.id]===S.day);
+    return `<button class="bst ${act?'act':''}" data-boost="${b.id}"><span class="bi">${b.i}</span><b>${b.t}</b><small>${b.d}</small><span class="pr">${act?(b.id==='shield'?`aktiv (${S.boost.shield}×) · +1 für ${fmtE(b.p,0)}`:'✓ aktiv'):fmtE(b.p,0)}</span></button>`; }).join(''));
+  put('shopList',SHOP.map(it=>{ const lv=sh(it.id), mx=it.p.length, pr=it.p[lv];
+    return `<div class="shp"><span class="si">${it.i}</span><b>${it.t}</b><p>${it.d}</p><div class="sf"><span class="pips">${it.p.map((_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</span><button data-buy="${it.id}" ${lv>=mx?'disabled':''}>${lv>=mx?'Maximal':fmtE(pr,0)}</button></div></div>`; }).join(''));
+}
+
+/* ---------- Glücksrad ---------- */
+function wheelState(){ if(!S.wheel) S.wheel={date:null, extra:0}; return S.wheel; }
+function wheelFree(){ return wheelState().date!==today(); }
+function wheelSegs(){ return WHEEL.map(w=>{ const x=[...w]; if(sh('wheel')){ if(x[1]==='cash'&&x[2]<10000) x[2]*=2; if(x[1]==='xp') x[2]*=2; if(x[2]===10000) x[3]=3; x[0]=x[1]==='cash'?(x[2]>=10000?'JACKPOT '+x[2].toLocaleString('de-DE')+' €':x[2].toLocaleString('de-DE')+' €'):x[1]==='xp'?x[2]+' XP':x[0]; } return x; }); }
+function openWheel(){
+  const W=wheelState(); if(!wheelFree()&&!W.extra){ toast('Heute schon gedreht. Morgen gibt es einen neuen Gratis-Dreh.'); return; }
+  const wasRun=S.phase==='run'; if(wasRun) setRun(false);
+  R.overClosable=false;
+  showOver(`<div class="center"><div class="kicker">Glücksrad</div><h2>Viel Glück!</h2></div><div class="wheelbox"><div class="ptr"></div><canvas id="wheelC" width="600" height="600"></canvas><div class="hub">🎡</div></div><div class="prize" id="prize"></div><button class="primary" id="spinGo">Drehen!</button>`);
+  const segs=wheelSegs(); drawWheel(segs,0);
+  $('spinGo').onclick=()=>{
+    if(wheelFree()) W.date=today(); else W.extra--;
+    S.st.spins++; $('spinGo').disabled=true; save();
+    const tot=segs.reduce((a,x)=>a+x[3],0); let r=Math.random()*tot, idx=0; for(;idx<segs.length;idx++){ if((r-=segs[idx][3])<0) break; }
+    const n=segs.length, segA=2*Math.PI/n, target=-(idx+.5)*segA+ (Math.random()-.5)*segA*.6, total=Math.PI*2*(5+Math.floor(Math.random()*2))+target;
+    const t0=performance.now(), dur=4200; let lastSeg=-1;
+    const anim=now=>{ const t=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-t,4), a=total*e; drawWheel(segs,a);
+      const cur=Math.floor(((-a%(2*Math.PI))+2*Math.PI)%(2*Math.PI)/segA); if(cur!==lastSeg){ lastSeg=cur; tone(1400,.03,'square',.04); buzz(5); }
+      if(t<1) requestAnimationFrame(anim); else winWheel(segs[idx], wasRun); };
+    requestAnimationFrame(anim);
+  };
+}
+function drawWheel(segs,a){
+  const c=$('wheelC'); if(!c) return; const x=c.getContext('2d'), n=segs.length, R0=290, segA=2*Math.PI/n;
+  x.clearRect(0,0,600,600); x.save(); x.translate(300,300); x.rotate(a-Math.PI/2);
+  segs.forEach((sg,i)=>{ x.beginPath(); x.moveTo(0,0); x.arc(0,0,R0,i*segA,(i+1)*segA); x.closePath(); x.fillStyle=col(sg[4]); x.globalAlpha=i%2?0.85:1; x.fill(); x.globalAlpha=1; x.strokeStyle=col('card'); x.lineWidth=4; x.stroke();
+    x.save(); x.rotate((i+.5)*segA); x.textAlign='right'; x.fillStyle='#fff'; x.font=`700 ${sg[0].length>12?22:28}px "Space Grotesk", sans-serif`; x.shadowColor='rgba(0,0,0,.35)'; x.shadowBlur=4; x.fillText(sg[0].replace('JACKPOT ','★ '),R0-22,10); x.restore(); });
+  x.beginPath(); x.arc(0,0,R0,0,7); x.lineWidth=10; x.strokeStyle=col('ink'); x.stroke();
+  for(let i=0;i<n;i++){ x.save(); x.rotate(i*segA); x.beginPath(); x.arc(R0-2,0,6,0,7); x.fillStyle=col('gold'); x.fill(); x.restore(); }
+  x.restore();
+}
+function winWheel(sg, wasRun){
+  const [label,kind,val]=sg; let txt=label;
+  if(kind==='cash'){ gift(val); if(val>=10000){ S.st.jackpots++; txt='🤑 JACKPOT! +'+fmtE(val,0); confetti(260); shake(); } else { txt='+'+fmtE(val,0); confetti(90); } coinBurst(Math.min(30,6+val/300),$('prize')); }
+  else if(kind==='xp'){ addXp(val,true); txt='+'+val+' XP'; confetti(90); }
+  else { if(val==='shield') S.boost.shield=(S.boost.shield||0)+1; else S.boost[val]=S.day; txt=label+' aktiviert!'; confetti(90); }
+  $('prize').textContent=txt; snd('win'); setTimeout(()=>snd('level'),250); buzz(40);
+  const b=$('spinGo'); b.disabled=false; b.textContent=wasRun?'Weiter handeln':'Super';
+  b.onclick=()=>{ hideOver(); renderShop(); checkAch(); ui(); save(); if(!nextOver()&&wasRun) setRun(true); };
+}
+
+/* ---------- Börsengang (Prestige) ---------- */
+const IPO_AT = () => 100000*(1+(S.prestige||0));
+function renderIpo(){
+  const eq=equity(), need=IPO_AT(), ok=eq>=need&&!S.pos.length;
+  put('ipoCard',`<h3>🔔 Börsengang ${S.prestige?`<small>${'⭐'.repeat(S.prestige)} · +${25*S.prestige} % XP</small>`:''}</h3><p>Erreiche <b class="num">${fmtE(need,0)}</b> und bring deine Firma an die Börse. Dafür startest du mit 10.000 € neu, bekommst aber dauerhaft +25 % XP, einen Stern und das Platin-Thema. Level, Abzeichen, Upgrades und Liga bleiben.</p>
+    <div class="bar thick" style="margin-bottom:10px"><i style="width:${Math.min(100,eq/need*100)}%;background:linear-gradient(90deg,var(--gold),var(--sma))"></i></div>
+    <button id="ipoBtn" class="${ok?'ready':''}" ${ok?'':'disabled'}>${ok?'Jetzt an die Börse gehen':S.pos.length&&eq>=need?'Erst alle Positionen schließen':`Noch ${fmtE(need-eq,0)}`}</button>`);
+}
+function doIpo(){
+  const eq=equity(); if(eq<IPO_AT()||S.pos.length) return;
+  setRun(false); S.prestige=(S.prestige||0)+1; const st=START+2500*S.prestige;
+  S.cash=st; S.dayStart=st; S.st.eqHist.push({d:S.day,eq:st}); queueOver({kind:'ipo', n:S.prestige, eq, start:st}); checkAch(); renderProgress(); ui(); save();
+}
 
 /* ---------- Navigation ---------- */
 let curTab='trade';
@@ -659,7 +845,7 @@ function tab(name){
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='pg-'+name));
   document.querySelectorAll('.tabbar [data-tab]').forEach(b=>b.classList.toggle('cur',b.dataset.tab===name));
   const pg=$('pg-'+name); if(pg) pg.scrollTop=0;
-  if(name==='mkt') renderMarkets(); if(name==='pos') renderPortfolio(); if(name==='mis'||name==='acc') renderProgress();
+  if(name==='mkt') renderMarkets(); if(name==='pos') renderPortfolio(); if(name==='mis'||name==='acc') renderProgress(); if(name==='shop') renderShop();
   ui();
 }
 function sheet(on){ $('sheet').classList.toggle('show',on); $('scrim').classList.toggle('show',on); }
@@ -690,11 +876,15 @@ function bind(){
     else if(b.dataset.half){ const p=S.pos.find(q=>q.id===+b.dataset.half); if(p){ closeHalf(p); renderPortfolio(); } }
     else if(b.dataset.be){ const p=S.pos.find(q=>q.id===+b.dataset.be); if(p) breakEven(p); }
     else if(b.dataset.ach){ const a=ACH.find(x=>x.id===b.dataset.ach); toast(`${a.i} ${a.t}: ${a.d}${S.ach[a.id]?` · erreicht an Tag ${S.ach[a.id]}`:''}`, S.ach[a.id]?'gold':''); }
-    else if(b.dataset.theme){ const th=THEMES.find(x=>x[0]===b.dataset.theme); if(levelOf(S.xp)<th[2]){ toast(`Thema ${th[1]} gibt es ab Level ${th[2]}.`); return; } S.acc=th[0]; applyAcc(); renderProgress(); save(); }
+    else if(b.dataset.theme){ const th=THEMES.find(x=>x[0]===b.dataset.theme); if(th[0]==='platin'?!(S.prestige>0):levelOf(S.xp)<th[2]){ toast(th[0]==='platin'?'Platin gibt es nach deinem ersten Börsengang.':`Thema ${th[1]} gibt es ab Level ${th[2]}.`); return; } S.acc=th[0]; applyAcc(); renderProgress(); save(); }
+    else if(b.dataset.buy){ buyUpg(b.dataset.buy); }
+    else if(b.dataset.boost){ buyBoost(b.dataset.boost); }
+    else if(b.id==='spinBtn'){ openWheel(); }
+    else if(b.id==='ipoBtn'){ if(!R.ipoArm){ R.ipoArm=true; b.textContent='Sicher? Nochmal tippen'; setTimeout(()=>{R.ipoArm=false; renderIpo(); R.h.ipoCard=null; renderIpo();},3000); return; } R.ipoArm=false; doIpo(); }
     if(b.id==='dH'||b.id==='dT') sheet(false);
   });
   $('play').onclick=()=>{ buzz(10); if(S.phase==='end') return; if(S.phase==='intro'){ setRun(true); return; } setRun(S.phase!=='run'); };
-  $('acctBtn').onclick=()=>tab('acc');
+  $('acctBtn').onclick=()=>tab('acc'); $('gearBtn').onclick=()=>tab('acc');
   $('sndBtn').onclick=()=>{ S.snd=S.snd===false; ui(); snd('coin'); save(); };
   $('toolsBtn').onclick=()=>sheet(true); $('scrim').onclick=()=>sheet(false);
   $('vib').onclick=()=>{ S.vib=S.vib===false; ui(); buzz(15); save(); };
@@ -731,11 +921,13 @@ function start(){
   buildStatic(); makeCharts(); bind(); theme(); render(true); checkAch();
   const bonus=loginBonus(); daily();
   const bline=bonus?`<div class="phasebox">🎁 <b>Täglicher Bonus: +${fmtE(bonus,0)}</b>Login-Serie: ${S.login.streak} ${S.login.streak===1?'Tag':'Tage'}. Komm morgen wieder, der Bonus wächst bis 1.400 €.</div>`:'';
-  if(saved&&saved.ver!==3) toast('Kurslauf 2.0: 9 neue Werte, News, Erfolge und mehr!','gold');
+  if(saved&&S.oldVer!==4) toast('Kurslauf 3.0: Liga, Shop, Glücksrad, Börsengang und 5 neue Werte!','gold');
+  ticker();
+  if(wheelFree()) setTimeout(()=>toast('🎡 Dein Gratis-Dreh am Glücksrad wartet im Shop!','gold'),1500);
   if(S.phase==='intro') intro(bline);
   else if(S.phase==='end'){ S.day++; startDayData(); S.phase='intro'; intro(bline); }
   else { showOver(`<div class="kicker">Handelstag ${S.day}</div><h2>Willkommen zurück</h2>${bline}<p>Noch ${DAYLEN-S.idx} Kerzen bis Börsenschluss.${S.pos.length===1?' Deine Position ist noch offen.':S.pos.length?` Deine ${S.pos.length} Positionen sind noch offen.`:''}</p><div class="phasebox"><span class="mute">Marktphase</span><b class="${phCls(phase().id)}">${phase().n}</b>${phase().d}</div><button class="primary" id="go">Weiter handeln</button>`); $('go').onclick=()=>setRun(true); }
-  window.__kl={get S(){return S;}, step, makeNews, flashCrash, addXp, endDay, save};
+  window.__kl={get S(){return S;}, step, makeNews, flashCrash, addXp, endDay, save, openWheel, coinBurst, doIpo};
 }
 if(!LW){ document.body.insertAdjacentHTML('afterbegin','<p style="padding:16px">Die Chart-Bibliothek konnte nicht geladen werden.</p>'); }
 else start();
