@@ -1,0 +1,171 @@
+// Kurslauf: Spielinhalte (Werte, Nachrichten, Erfolge, Ränge, Tipps)
+window.KD = (() => {
+const ASSETS = {
+  NOVA:{name:'Nova Robotik', cat:'aktie', p:128, vol:0.0022, dec:2, lvl:1, d:'Industrieroboter und Lagerautomatisierung'},
+  AURA:{name:'Aura Solar', cat:'aktie', p:46.2, vol:0.0028, dec:2, lvl:1, d:'Solarparks und Batteriespeicher'},
+  KRYP:{name:'Krypton Coin', cat:'krypto', p:41800, vol:0.0036, dec:0, lvl:1, d:'Die größte Kryptowährung im Spiel'},
+  GLDX:{name:'Goldkontrakt', cat:'rohstoff', p:1965, vol:0.0012, dec:1, lvl:1, d:'Sicherer Hafen, wenn es kracht'},
+  OILX:{name:'Rohöl', cat:'rohstoff', p:78.4, vol:0.0021, dec:2, lvl:2, d:'Reagiert stark auf Konflikte und Förderquoten'},
+  SILV:{name:'Silber', cat:'rohstoff', p:23.8, vol:0.0019, dec:3, lvl:2, d:'Der wilde kleine Bruder von Gold'},
+  VELO:{name:'Velo Motors', cat:'aktie', p:212, vol:0.0024, dec:2, lvl:3, d:'Elektroautos und Ladenetze'},
+  LUMA:{name:'Luma Token', cat:'krypto', p:3.42, vol:0.0048, dec:3, lvl:3, d:'Smart-Contract-Plattform mit großen Sprüngen'},
+  MEDI:{name:'Medira Pharma', cat:'aktie', p:92.5, vol:0.0017, dec:2, lvl:4, d:'Medikamente, Studien, Zulassungen'},
+  WEIZ:{name:'Weizen', cat:'rohstoff', p:612, vol:0.0016, dec:1, lvl:4, d:'Wetter und Ernten bestimmen den Preis'},
+  QBIT:{name:'Qubit Systems', cat:'aktie', p:74, vol:0.0035, dec:2, lvl:5, d:'Quantencomputer: Hype oder Zukunft?'},
+  DOGZ:{name:'Dogz Coin', cat:'krypto', p:0.1840, vol:0.0075, dec:4, lvl:6, d:'Meme-Coin. Kann alles. Vor allem fallen.'}
+};
+const CATS = [['all','Alle'],['aktie','Aktien'],['krypto','Krypto'],['rohstoff','Rohstoffe']];
+const CATN = {aktie:'Aktie', krypto:'Krypto', rohstoff:'Rohstoff'};
+
+const TITLES = ['Lehrling','Chartleser','Händler','Analyst','Stratege','Profi','Fondsmanager','Marktmeister','Börsenhai','Wall-Street-Wolf','Hedgefonds-Boss','Börsenlegende'];
+const LEVS = [[1,1],[2,2],[5,3],[10,5],[20,7]]; // [Hebel, ab Level]
+const THEMES = [['indigo','Indigo',1,'#7a8fff'],['neon','Neon',2,'#22d3ee'],['sunset','Sunset',3,'#ff7a50'],['gold','Gold',5,'#f5c542'],['rose','Rosé',6,'#ff6fa1'],['forest','Wald',7,'#3ddc97'],['mono','Mono',9,'#a39db0']];
+const BONUS = {4:'Startbonus: +2.500 €', 8:'Startbonus: +10.000 €', 10:'Goldener Rang-Rahmen', 12:'Ewiger Ruhm'};
+
+const PHASES = [
+  {id:'normal', n:'Normaler Markt', d:'Keine besondere Richtung. Such dir gute Einstiege.', bias:0, vf:1, w:4},
+  {id:'bull', n:'Bullenmarkt', d:'Die Stimmung ist gut, viele Kurse neigen nach oben. Long ist heute im Vorteil.', bias:1, vf:1, w:2},
+  {id:'bear', n:'Bärenmarkt', d:'Angst geht um, viele Kurse rutschen ab. Short-Trades lohnen sich eher.', bias:-1, vf:1.1, w:2},
+  {id:'vol', n:'Hohe Volatilität', d:'Große Ausschläge in beide Richtungen. Kleinere Einsätze, weitere Stops!', bias:0, vf:1.6, w:1.5},
+  {id:'calm', n:'Ruhiger Handel', d:'Wenig Bewegung. Geduld, kleine Ziele, enge Stops.', bias:0, vf:.7, w:1.5}
+];
+
+const NEWS = {
+  aktie:{
+    pos:['{n} übertrifft die Gewinnerwartungen deutlich','{n} meldet Rekordumsatz','Großauftrag für {n}','Analysten stufen {n} auf „Kaufen“ hoch','{n} kündigt Aktienrückkauf an','{n} hebt die Jahresprognose an','Investorenlegende steigt bei {n} ein','{n} gewinnt Patentstreit'],
+    neg:['{n} senkt die Prognose','Rückrufaktion bei {n}','Ermittlungen gegen den Vorstand von {n}','Analysten stufen {n} auf „Verkaufen“ ab','{n} verliert wichtigen Kunden','Hackerangriff legt {n} lahm','{n}-Chef tritt überraschend zurück','Short-Seller-Report greift {n} an']
+  },
+  krypto:{
+    pos:['Große Börse listet {n}','Wale kaufen massiv {n}','Zahlungsdienst akzeptiert jetzt {n}','{n}-Netzwerk-Upgrade erfolgreich','ETF-Antrag auf {n} eingereicht','Prominenter Tweet über {n} geht viral'],
+    neg:['Hack bei Krypto-Börse: {n} unter Druck','Gerüchte über Verbot von {n}','Großer Halter verkauft {n}-Bestände','Netzwerkausfall bei {n}','Aufsicht ermittelt gegen {n}-Gründer','Liquidationswelle trifft {n}']
+  },
+  rohstoff:{
+    pos:['Lieferengpass treibt {n}','Starke Nachfrage aus Asien nach {n}','Lagerbestände bei {n} fallen stark','Streik bei Produzenten: {n} wird knapp','Fonds schichten in {n} um'],
+    neg:['Überangebot drückt {n}','Lager voll: {n} unter Druck','Rekordproduktion bei {n}','Nachfrage nach {n} bricht ein','Großhändler stößt {n} ab']
+  }
+};
+const SPECIAL = {
+  NOVA:{pos:['Nova Robotik liefert 10.000 Roboter an Logistikriesen'],neg:['Nova-Roboter legt Fabrik lahm: Software-Fehler']},
+  AURA:{pos:['Regierung verdoppelt Solarförderung: Aura Solar gefragt'],neg:['Strafzölle auf Solarmodule treffen Aura Solar']},
+  VELO:{pos:['Velo Motors stellt Akku mit 1.000 km Reichweite vor'],neg:['Velo Motors muss 80.000 Autos zurückrufen']},
+  MEDI:{pos:['Medira Pharma: Durchbruch in Phase-3-Studie','Zulassung für neues Medira-Medikament'],neg:['Medira-Studie gescheitert','Zulassungsbehörde lehnt Medira-Mittel ab']},
+  QBIT:{pos:['Qubit Systems knackt 1.000-Qubit-Marke'],neg:['Studie: Qubit-Rechner langsamer als gedacht']},
+  DOGZ:{pos:['Dogz Coin wird Maskottchen eines Fußballklubs','„To the moon!“ Dogz-Community startet Kaufaktion'],neg:['Dogz-Entwickler verschwinden mit Projektkasse (Gerücht)','Dogz Coin: Großer Wal verkauft alles']},
+  LUMA:{pos:['Luma Token: Großbank baut auf Luma-Netzwerk'],neg:['Fehler im Luma-Smart-Contract entdeckt']},
+  OILX:{pos:['Förderländer kürzen Ölproduktion','Konflikt in Förderregion: Öl wird knapp'],neg:['Förderländer drehen den Ölhahn auf','Milder Winter: weniger Ölbedarf']},
+  GLDX:{pos:['Zentralbanken kaufen Gold in Rekordmenge'],neg:['Starker Euro drückt den Goldpreis']},
+  WEIZ:{pos:['Dürre bedroht Weizenernte','Exportstopp großer Weizenländer'],neg:['Rekordernte: Weizen im Überfluss']},
+  SILV:{pos:['Solarboom erhöht Silberbedarf'],neg:['Industrie braucht weniger Silber']}
+};
+const MACRO = [
+  {t:'Zentralbank senkt überraschend die Zinsen', fx:{aktie:1,krypto:1,rohstoff:.5}},
+  {t:'Zentralbank erhöht die Zinsen', fx:{aktie:-1,krypto:-1,rohstoff:-.3}},
+  {t:'Inflationsdaten schocken die Märkte', fx:{aktie:-.8,krypto:-.6,rohstoff:1}},
+  {t:'Starke Arbeitsmarktdaten: Wirtschaft brummt', fx:{aktie:.9,krypto:.4,rohstoff:.5}},
+  {t:'Rezessionsangst: Anleger fliehen in sichere Häfen', fx:{aktie:-1,krypto:-.8,rohstoff:-.3}, gold:1.4},
+  {t:'Neue Krypto-Regulierung angekündigt', fx:{krypto:-1.2}},
+  {t:'Großbanken steigen in den Kryptohandel ein', fx:{krypto:1.2}},
+  {t:'Handelsabkommen unterzeichnet', fx:{aktie:.8,rohstoff:.6}},
+  {t:'Geopolitische Spannungen nehmen zu', fx:{aktie:-.7,rohstoff:.9}, gold:1.3},
+  {t:'Tech-Rally: Anleger stürzen sich auf Zukunftswerte', fx:{aktie:.8}, only:['NOVA','QBIT','VELO','AURA']}
+];
+
+const MISSIONS = [
+  {id:'win3', t:'Gewinne 3 Trades', n:3},
+  {id:'sl3', t:'Eröffne 3 Trades mit Stop-Loss', n:3},
+  {id:'shortwin', t:'Mach einen Short-Trade mit Gewinn', n:1},
+  {id:'tp', t:'Lass einen Take-Profit auslösen', n:1},
+  {id:'ret2', t:'Schließ den Tag mit mehr als +2 %', n:1},
+  {id:'trend', t:'Zeichne eine Trendlinie', n:1, pro:true},
+  {id:'rsilong', t:'Kauf long bei RSI unter 35 und gewinne', n:1, pro:true},
+  {id:'two', t:'Handle zwei verschiedene Werte', n:2},
+  {id:'nolev', t:'Gewinne einen Trade ohne Hebel (1×)', n:1},
+  {id:'news', t:'Mach Gewinn mit einem News-Trade', n:1},
+  {id:'cats', t:'Handle in 2 Kategorien (Aktie, Krypto, Rohstoff)', n:2},
+  {id:'big', t:'Mach 200 € Gewinn mit einem Trade', n:1},
+  {id:'five', t:'Schließ 5 Trades ab', n:5}
+];
+
+const DAILY = [
+  {id:'profit', t:'Verdiene heute 750 € Gewinn', n:750, unit:'€'},
+  {id:'wins', t:'Gewinne heute 8 Trades', n:8},
+  {id:'news', t:'Gewinne heute 2 News-Trades', n:2},
+  {id:'streak', t:'Schaff eine Serie von 4 Gewinn-Trades', n:4},
+  {id:'days', t:'Schließ heute 2 Handelstage im Plus ab', n:2},
+  {id:'short', t:'Verdiene heute 400 € mit Short-Trades', n:400, unit:'€'},
+  {id:'krypto', t:'Verdiene heute 400 € mit Krypto', n:400, unit:'€'},
+  {id:'rohstoff', t:'Verdiene heute 300 € mit Rohstoffen', n:300, unit:'€'},
+  {id:'tp', t:'Lass heute 3 Take-Profits auslösen', n:3}
+];
+
+// Erfolge: test(S) wird nach jedem Ereignis geprüft
+const ACH = [
+  {id:'first', i:'🚀', t:'Erster Trade', d:'Eröffne deinen ersten Trade', x:20, f:s=>s.st.opened>=1},
+  {id:'win1', i:'💰', t:'Erster Gewinn', d:'Schließ einen Trade im Plus', x:20, f:s=>s.st.wins>=1},
+  {id:'t10', i:'🔟', t:'Warmgelaufen', d:'10 Trades abgeschlossen', x:40, f:s=>s.st.trades>=10},
+  {id:'t50', i:'📈', t:'Vielhändler', d:'50 Trades abgeschlossen', x:80, f:s=>s.st.trades>=50},
+  {id:'t250', i:'🏭', t:'Handelsmaschine', d:'250 Trades abgeschlossen', x:200, f:s=>s.st.trades>=250},
+  {id:'t1000', i:'🤖', t:'Algorithmus', d:'1.000 Trades abgeschlossen', x:500, f:s=>s.st.trades>=1000},
+  {id:'big500', i:'💵', t:'Fetter Fang', d:'500 € Gewinn mit einem Trade', x:60, f:s=>s.st.best>=500},
+  {id:'big2k', i:'💎', t:'Volltreffer', d:'2.000 € Gewinn mit einem Trade', x:150, f:s=>s.st.best>=2000},
+  {id:'big10k', i:'👑', t:'Jackpot', d:'10.000 € Gewinn mit einem Trade', x:400, f:s=>s.st.best>=10000},
+  {id:'eq15', i:'🥉', t:'15.000 €', d:'Kontostand von 15.000 €', x:60, f:s=>s.st.maxEq>=15000},
+  {id:'eq25', i:'🥈', t:'25.000 €', d:'Kontostand von 25.000 €', x:120, f:s=>s.st.maxEq>=25000},
+  {id:'eq50', i:'🥇', t:'50.000 €', d:'Kontostand von 50.000 €', x:250, f:s=>s.st.maxEq>=50000},
+  {id:'eq100', i:'🏆', t:'Sechsstellig', d:'Kontostand von 100.000 €', x:500, f:s=>s.st.maxEq>=100000},
+  {id:'eq1m', i:'🛥️', t:'Millionär', d:'Kontostand von 1.000.000 €', x:2000, f:s=>s.st.maxEq>=1000000},
+  {id:'str5', i:'🔥', t:'Heiße Hand', d:'5 Gewinn-Trades in Folge', x:80, f:s=>s.st.bestStreak>=5},
+  {id:'str10', i:'☄️', t:'Unaufhaltsam', d:'10 Gewinn-Trades in Folge', x:250, f:s=>s.st.bestStreak>=10},
+  {id:'short10', i:'🐻', t:'Bärenjäger', d:'10 Short-Trades mit Gewinn', x:80, f:s=>s.st.shortWins>=10},
+  {id:'long10', i:'🐂', t:'Bullenreiter', d:'10 Long-Trades mit Gewinn', x:80, f:s=>s.st.longWins>=10},
+  {id:'news1', i:'📰', t:'Nachrichtenleser', d:'Gewinn mit einem News-Trade', x:40, f:s=>s.st.newsWins>=1},
+  {id:'news10', i:'🗞️', t:'Insider (legal!)', d:'10 News-Trades mit Gewinn', x:150, f:s=>s.st.newsWins>=10},
+  {id:'tp10', i:'🎯', t:'Scharfschütze', d:'10 Take-Profits ausgelöst', x:80, f:s=>s.st.tp>=10},
+  {id:'sl10', i:'🛡️', t:'Diszipliniert', d:'10 Stop-Losses ausgelöst (gehört dazu!)', x:40, f:s=>s.st.sl>=10},
+  {id:'lev10', i:'⚡', t:'Hebelkünstler', d:'Gewinn mit 10× Hebel', x:80, f:s=>s.st.lev10>=1},
+  {id:'lev20', i:'🌋', t:'Wahnsinn', d:'Gewinn mit 20× Hebel', x:150, f:s=>s.st.lev20>=1},
+  {id:'liq', i:'💥', t:'Lehrgeld', d:'Werde einmal liquidiert', x:20, f:s=>s.st.liq>=1},
+  {id:'allcat', i:'🌍', t:'Allrounder', d:'Gewinne in allen drei Kategorien', x:60, f:s=>s.st.catWins&&Object.keys(s.st.catWins).length>=3},
+  {id:'allsym', i:'🗺️', t:'Weltenbummler', d:'Jeden der 12 Werte gehandelt', x:200, f:s=>Object.keys(s.st.perSym||{}).length>=12},
+  {id:'day5', i:'☀️', t:'Guter Tag', d:'Einen Handelstag mit +5 % abgeschlossen', x:80, f:s=>s.best!=null&&s.best>=5},
+  {id:'day10', i:'🌞', t:'Traumtag', d:'Einen Handelstag mit +10 % abgeschlossen', x:200, f:s=>s.best!=null&&s.best>=10},
+  {id:'days7', i:'📅', t:'Eine Woche', d:'7 Handelstage gespielt', x:60, f:s=>s.st.days>=7},
+  {id:'days30', i:'🗓️', t:'Ein Monat', d:'30 Handelstage gespielt', x:200, f:s=>s.st.days>=30},
+  {id:'green5', i:'🍀', t:'Grüne Serie', d:'5 Plus-Tage hintereinander', x:150, f:s=>s.st.bestGreen>=5},
+  {id:'mis', i:'✅', t:'Pflichtbewusst', d:'Alle 3 Missionen eines Tages', x:60, f:s=>s.st.allMis>=1},
+  {id:'mis10', i:'📋', t:'Musterschüler', d:'10-mal alle Missionen geschafft', x:200, f:s=>s.st.allMis>=10},
+  {id:'daily1', i:'⭐', t:'Herausforderer', d:'Eine Tages-Challenge geschafft', x:40, f:s=>s.st.dailyDone>=1},
+  {id:'daily7', i:'🌟', t:'Challenge-Serie', d:'7 Tage Challenge-Serie', x:300, f:s=>s.daily&&s.daily.best>=7},
+  {id:'login7', i:'🔑', t:'Stammgast', d:'7 Tage in Folge gespielt', x:150, f:s=>s.login&&s.login.best>=7},
+  {id:'crash', i:'🧯', t:'Krisenfest', d:'Gewinn während eines Flash-Crashs', x:150, f:s=>s.st.crashWin>=1},
+  {id:'phoenix', i:'🦅', t:'Phönix', d:'Nach einer Pleite wieder auf 20.000 €', x:150, f:s=>s.st.phoenix>=1},
+  {id:'lvl5', i:'🎖️', t:'Aufsteiger', d:'Level 5 erreicht', x:0, f:(s,l)=>l>=5},
+  {id:'lvl10', i:'🦈', t:'Börsenhai', d:'Level 10 erreicht', x:0, f:(s,l)=>l>=10},
+  {id:'draw', i:'✏️', t:'Chart-Künstler', d:'10 Linien in den Chart gezeichnet', x:30, f:s=>s.st.draws>=10},
+  {id:'dogz', i:'🐶', t:'Zum Mond', d:'1.000 € Gewinn mit Dogz Coin', x:150, f:s=>(s.st.perSym.DOGZ||0)>=1000},
+  {id:'gold', i:'🪙', t:'Goldfinger', d:'1.000 € Gewinn mit Gold', x:100, f:s=>(s.st.perSym.GLDX||0)>=1000}
+];
+
+const TIPS = [
+  ['Stop-Loss zuerst','Profis überlegen zuerst, wie viel sie verlieren dürfen, und erst dann, was sie gewinnen könnten.'],
+  ['Chance-Risiko-Verhältnis','Ein Take-Profit doppelt so weit weg wie der Stop-Loss heißt: Du darfst öfter falsch liegen und trotzdem gewinnen.'],
+  ['Der Trend ist dein Freund','Handle eher in Richtung des Trends. Liegt der Kurs über dem gleitenden Durchschnitt, ist Long oft im Vorteil.'],
+  ['Hebel schneidet in beide Richtungen','10× Hebel heißt: 1 % Kursbewegung sind 10 % auf deinen Einsatz. Auch nach unten.'],
+  ['RSI','Unter 30 gilt ein Wert als „überverkauft“, über 70 als „überkauft“. Das ist ein Hinweis, kein Versprechen.'],
+  ['News handeln','Nach einer Meldung bewegt sich der Kurs oft noch einige Kerzen weiter. Wer schnell ist, fährt mit.'],
+  ['Gerüchte','Gerüchte stimmen nicht immer. Manchmal dreht der Kurs, sobald klar wird, dass nichts dran war.'],
+  ['Nicht alles auf eine Karte','Verteile dein Geld. Ein einzelner Trade sollte dein Konto nicht ruinieren können.'],
+  ['Verluste begrenzen, Gewinne laufen lassen','Viele Anfänger schließen Gewinner zu früh und halten Verlierer zu lang. Mach es andersherum.'],
+  ['Bollinger-Bänder','Berührt der Kurs das obere Band, ist er weit gestiegen. Enge Bänder kündigen oft große Bewegungen an.'],
+  ['Unterstützung und Widerstand','Zeichne Linien an Preise, an denen der Kurs schon mehrmals gedreht hat. Dort dreht er oft wieder.'],
+  ['Krypto ist wild','Kryptowerte schwanken viel stärker als Gold. Nimm dort kleinere Einsätze oder weitere Stops.'],
+  ['Sektoren laufen zusammen','Krypto-Werte bewegen sich oft gemeinsam, Aktien auch. Eine Nachricht kann eine ganze Gruppe bewegen.'],
+  ['Gold als sicherer Hafen','Bei schlechten Nachrichten fallen Aktien oft, während Gold steigt.'],
+  ['Gebühren','Jeder Trade kostet 0,05 % Gebühr. Wer ständig rein und raus geht, zahlt viel.'],
+  ['Bärenmarkt','Fallende Kurse sind auch eine Chance: Mit Short verdienst du, wenn der Kurs sinkt.'],
+  ['Geduld','Der beste Trade ist manchmal kein Trade. Warte auf ein klares Signal.'],
+  ['Teilgewinne','Mit „Halbe schließen“ sicherst du einen Teil des Gewinns und lässt den Rest weiterlaufen.']
+];
+
+return {ASSETS, CATS, CATN, TITLES, LEVS, THEMES, BONUS, PHASES, NEWS, SPECIAL, MACRO, MISSIONS, DAILY, ACH, TIPS};
+})();

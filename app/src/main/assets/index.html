@@ -5,174 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Kurslauf</title>
 <link rel="stylesheet" href="fonts/fonts.css">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f5fa,#0e0c12);--card:light-dark(#ffffff,#1b1821);--card2:light-dark(#efedf5,#25212d);--line:light-dark(#e2e0ea,#2b2733);--ink:light-dark(#17141c,#eeebf3);--mute:light-dark(#625d6e,#a39db0);--up:light-dark(#0b9a70,#25c98f);--down:light-dark(#dc2d4b,#ff5874);--acc:light-dark(#3a55f0,#7a8fff);--sma:light-dark(#d97f00,#ffb547);--ema:light-dark(#9b35d6,#c98bff);--bb:light-dark(#8a8597,#6f6980);
-  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--tab:64px}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-body{background:var(--bg);color:var(--ink);font:16px/1.4 "Space Grotesk",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-input{-webkit-user-select:text;user-select:text}
-.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
-button,select,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:var(--card2);border-radius:12px;padding:8px 12px;min-height:44px;transition:transform .08s,filter .08s}
-button:active{transform:scale(.96);filter:brightness(.92)}
-button.on{background:var(--acc);color:#fff}
-.up{color:var(--up)}.down{color:var(--down)}
-.simple .adv{display:none!important}
-body:not(.simple) .chips{display:none}
-
-/* Grundgerüst: Kopf, Seiten, Tab-Leiste */
-.app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:var(--st)}
-.top{flex:none;padding:10px 14px 8px;background:var(--bg)}
-.toprow{display:flex;align-items:center;gap:10px}
-.acct{flex:1;display:flex;flex-direction:column;line-height:1.15}
-.acct small{color:var(--mute);font-size:13px}
-.acct b{font-size:22px;letter-spacing:-.02em}
-.acct span{font-size:13px}
-.play{width:52px;height:52px;min-height:0;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;padding:0;flex:none}
-.play svg{width:22px;height:22px}
-.play.run{background:var(--card2);color:var(--ink)}
-.dayrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--mute)}
-.bar{flex:1;height:6px;border-radius:3px;background:var(--card2);overflow:hidden}
-.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
-.assets{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
-.asset{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:6px 10px;line-height:1.2;min-height:50px;background:var(--card);border:1px solid var(--line)}
-.asset b{font-size:14px}.asset span{font-size:12px}
-.asset.on{background:var(--acc);border-color:var(--acc);color:#fff}.asset.on span{color:#fff}
-
-.pages{flex:1;position:relative;min-height:0}
-.page{position:absolute;inset:0;display:none;overflow-y:auto;overscroll-behavior:contain;padding:4px 14px 20px}
-.page.on{display:block}
-#pg-trade{display:none;flex-direction:column;padding:0;overflow:hidden}
-#pg-trade.on{display:flex}
-
-.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--sb)}
-.tabbar button{background:none;border-radius:0;min-height:var(--tab);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--mute);position:relative}
-.tabbar button:active{transform:none}
-.tabbar svg{width:24px;height:24px}
-.tabbar button i{position:absolute;top:8px;left:calc(50% + 6px);background:var(--down);color:#fff;font:700 11px/18px "JetBrains Mono",monospace;font-style:normal;min-width:18px;height:18px;border-radius:9px;padding:0 5px;display:none}
-.tabbar button i.show{display:block}
-.tabbar button.cur{color:var(--acc)}
-.tabbar button.cur .pill{background:color-mix(in srgb,var(--acc) 16%,transparent)}
-.tabbar .pill{display:grid;place-items:center;width:58px;height:30px;border-radius:15px}
-
-/* Handeln */
-.chartbox{flex:1;min-height:200px;display:flex;flex-direction:column;margin:0 10px;background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
-#main{position:relative;flex:1;min-height:0}
-#rsiWrap{height:90px;border-top:1px solid var(--line);position:relative}
-#rsiWrap.off{display:none}
-#rsi{position:absolute;inset:0}
-.legend{position:absolute;left:10px;top:8px;z-index:3;pointer-events:none;font-size:12px;display:flex;gap:4px 10px;flex-wrap:wrap;color:var(--mute);right:146px}
-.legend b{color:var(--ink);font-size:14px}
-.tag{position:absolute;left:10px;top:4px;z-index:3;font-size:12px;color:var(--mute);pointer-events:none}
-.fab{position:absolute;right:92px;top:8px;z-index:4;width:44px;height:44px;min-height:0;padding:0;border-radius:12px;display:grid;place-items:center;background:var(--card2);box-shadow:0 2px 8px rgb(0 0 0/.15)}
-.fab svg{width:22px;height:22px}
-.hint{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;background:var(--acc);color:#fff;font-size:14px;padding:10px 12px;border-radius:12px;display:none;text-align:center}
-.hint.show{display:block}
-
-.ticket{flex:none;padding:10px 14px 12px}
-.stakerow{display:flex;align-items:center;gap:8px}
-.stakerow button{width:48px;flex:none;font-size:22px;font-weight:700;padding:0}
-.stakebox{flex:1;display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px}
-.stakebox small{color:var(--mute);font-size:13px}
-.stakebox input{flex:1;border:0;background:none;text-align:right;font:700 20px "JetBrains Mono",monospace;padding:0 4px;outline:none;width:100%}
-.chips{display:flex;gap:6px;margin-top:8px}
-.chips button{flex:1;min-height:36px;font-size:14px;padding:4px;background:var(--card);border:1px solid var(--line)}
-.pro-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;gap:3px}
-.seg button{flex:1;min-height:38px;padding:4px;font-size:14px;background:none;border-radius:9px}
-.seg button.on{background:var(--acc)}
-.lvl-lbl{font-size:12px;color:var(--mute);margin:8px 0 4px}
-.slbox{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 8px;min-height:44px;font-size:13px}
-.slbox input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
-.slbox input[type=number]{flex:1;border:0;background:none;text-align:right;font:600 16px "JetBrains Mono",monospace;outline:none;width:100%}
-.preview{font-size:13px;color:var(--mute);margin:8px 2px 0;min-height:18px}
-.go{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.go button{color:#fff;min-height:60px;font-size:19px;font-weight:700;border-radius:16px;line-height:1.1}
-.go button small{display:block;font-weight:500;font-size:12px;opacity:.9}
-.go .l{background:var(--up)}.go .s{background:var(--down)}
-.strip{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:0 4px;font-size:14px;min-height:22px;color:var(--mute)}
-.strip button{background:none;min-height:32px;padding:0 4px;color:var(--acc);font-weight:700}
-
-/* Karten auf den anderen Seiten */
-h1{font-size:28px;letter-spacing:-.02em;margin:10px 2px 12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
-.card h3{margin:0 0 10px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.card h3 small{font-weight:500;color:var(--mute);font-size:13px}
-.eq{font-size:34px;font-weight:700;letter-spacing:-.02em}
-.row{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:6px 0;border-bottom:1px solid var(--line)}
-.row:last-child{border:0}
-.row span:first-child{color:var(--mute)}
-.lvl{display:flex;align-items:center;gap:10px;font-size:14px}
-.lvlbig{display:flex;align-items:center;gap:14px;margin-bottom:12px}
-.badge{width:56px;height:56px;border-radius:16px;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 24px "JetBrains Mono",monospace;flex:none}
-.lvlbig b{font-size:20px;display:block}
-.pos{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
-.pos .d{font-weight:700;font-size:12px;padding:3px 7px;border-radius:6px;color:#fff;margin-right:6px}
-.pos .d.l{background:var(--up)}.pos .d.s{background:var(--down)}
-.pos .pl{font-size:20px;font-weight:700;text-align:right}
-.pos small{color:var(--mute);font-size:12px;grid-column:1/-1}
-.pos button{grid-column:1/-1;min-height:44px;font-weight:700}
-.empty{color:var(--mute);font-size:15px;text-align:center;padding:28px 16px;margin:0}
-.bigbtn{width:100%;min-height:52px;font-weight:700;margin-bottom:12px}
-.mis{list-style:none;margin:0;padding:0}
-.mis li{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
-.mis li:last-child{border:0}
-.mis li i{flex:none;width:26px;height:26px;border:2px solid var(--line);border-radius:8px;font-style:normal;font-size:15px;display:grid;place-items:center}
-.mis li.done i{background:var(--up);border-color:var(--up);color:#fff}
-.mis li.done span{color:var(--mute);text-decoration:line-through}
-.mis em{margin-left:auto;font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap}
-.log div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
-.log div:last-child{border:0}
-.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
-.setrow:last-child{border:0}
-.setrow span{display:flex;flex-direction:column}
-.setrow small{color:var(--mute);font-size:13px}
-.sw{width:52px;height:32px;min-height:0;border-radius:16px;padding:0;background:var(--card2);position:relative;flex:none}
-.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:left .15s}
-.sw.on{background:var(--acc)}.sw.on::after{left:24px}
-.danger{color:var(--down)}
-.fut{color:var(--mute);opacity:.6}
-.foot{font-size:13px;color:var(--mute);padding:4px 4px 12px}
-.foot a{color:var(--mute)}
-
-/* Bottom-Sheet für Chart-Werkzeuge */
-.scrim{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.45);opacity:0;pointer-events:none;transition:opacity .2s}
-.scrim.show{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--card);border-radius:22px 22px 0 0;padding:8px 16px calc(18px + var(--sb));transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);max-height:85%;overflow-y:auto}
-.sheet.show{transform:none}
-.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 12px}
-.sheet h4{margin:14px 0 8px;font-size:13px;color:var(--mute);font-weight:500;text-transform:uppercase;letter-spacing:.06em}
-.wrapbtns{display:flex;flex-wrap:wrap;gap:8px}
-.wrapbtns button{min-width:64px}
-
-/* Start-/Tagesende-Karte */
-.over{position:fixed;inset:0;z-index:40;display:none;align-items:flex-end;background:rgb(0 0 0/.5);padding:12px 12px calc(12px + var(--sb))}
-.over.show{display:flex}
-.over .card{width:100%;margin:0;padding:22px;border-radius:24px;animation:rise .25s ease-out}
-@keyframes rise{from{transform:translateY(30px);opacity:0}}
-.over h2{margin:0 0 8px;font-size:26px;line-height:1.1;letter-spacing:-.02em}
-.over p{margin:0 0 12px;color:var(--mute)}
-.over p b{color:var(--ink)}
-.over .big{font-size:44px;font-weight:700;line-height:1;margin:6px 0}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:14px 0}
-.stats div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:4px;font-size:14px}
-.stats span{color:var(--mute)}
-.primary{width:100%;background:var(--acc);color:#fff;font-weight:700;min-height:56px;font-size:17px;border-radius:16px}
-
-.toasts{position:fixed;left:12px;right:12px;bottom:calc(var(--tab) + var(--sb) + 12px);z-index:50;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
-.toast{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:15px;animation:pop .25s ease-out;box-shadow:0 6px 20px rgb(0 0 0/.25);text-align:center}
-@keyframes pop{from{transform:translateY(10px);opacity:0}}
-@media(prefers-reduced-motion:reduce){.toast,.over .card{animation:none}.sheet,.scrim{transition:none}}
-@media(max-height:680px){.go button{min-height:52px}.chips{display:none}.top .assets{margin-top:6px}.asset{min-height:44px}}
-@media(min-width:700px){.pages,.top{max-width:720px;width:100%;margin:0 auto}}
-</style>
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
 <div class="app">
   <div class="top">
     <div class="toprow">
-      <div class="acct"><small id="title">Lehrling</small><b class="num" id="hdrEq">10.000,00 €</b><span class="num" id="hdrPnl"></span></div>
+      <div class="acct" id="acctBtn"><small><span id="title">Lehrling</span> · <span id="phaseLbl">Normaler Markt</span></small><b class="num" id="hdrEq">10.000,00 €</b><span class="num" id="hdrPnl"></span></div>
+      <button class="iconbtn" id="sndBtn" aria-label="Ton"></button>
       <button class="play" id="play" aria-label="Start"></button>
     </div>
     <div class="dayrow"><span id="dayLbl">Handelstag 1</span><div class="bar"><i id="dayBar"></i></div><span class="num" id="dayLeft">120 Kerzen</span></div>
@@ -180,10 +20,12 @@ h1{font-size:28px;letter-spacing:-.02em;margin:10px 2px 12px}
   </div>
 
   <div class="pages">
+    <!-- HANDELN -->
     <section class="page on" id="pg-trade">
+      <div class="newsbar" id="newsbar"></div>
       <div class="chartbox">
         <div id="main"><div class="legend" id="legend"></div><div class="hint" id="hint"></div>
-          <button class="fab" id="toolsBtn" aria-label="Chart-Werkzeuge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+          <button class="fab" id="toolsBtn" aria-label="Chart-Werkzeuge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
         </div>
         <div id="rsiWrap"><div class="tag">RSI 14</div><div id="rsi"></div></div>
       </div>
@@ -193,10 +35,9 @@ h1{font-size:28px;letter-spacing:-.02em;margin:10px 2px 12px}
           <label class="stakebox"><small>Einsatz</small><input id="stake" type="number" min="50" step="50" value="1000" inputmode="numeric"><small>€</small></label>
           <button id="stPlus" aria-label="Einsatz erhöhen">+</button>
         </div>
-        <div class="chips"><button data-st="250">250</button><button data-st="500">500</button><button data-st="1000">1.000</button><button data-st="2500">2.500</button><button data-st="max">Max</button></div>
+        <div class="chips"><button data-st="250">250</button><button data-st="500">500</button><button data-st="1000">1.000</button><button data-st="half">½</button><button data-st="max">Max</button></div>
         <div class="adv">
-          <div class="lvl-lbl">Hebel</div>
-          <div class="seg" id="levSeg"><button data-lev="1">1×</button><button data-lev="2">2×</button><button data-lev="5">5×</button><button data-lev="10">10×</button></div>
+          <div class="seg" id="levSeg"></div>
           <input type="hidden" id="lev" value="1">
           <div class="pro-row">
             <label class="slbox"><input id="useSl" type="checkbox" checked>SL %<input id="sl" type="number" min="0.1" step="0.1" value="1.5" inputmode="decimal" aria-label="Stop-Loss in Prozent"></label>
@@ -212,23 +53,41 @@ h1{font-size:28px;letter-spacing:-.02em;margin:10px 2px 12px}
       </div>
     </section>
 
+    <!-- MÄRKTE -->
+    <section class="page" id="pg-mkt">
+      <h1>Märkte</h1>
+      <div class="seg" id="catSeg"></div>
+      <div id="mktList" class="mktlist"></div>
+      <h2 class="sub">Nachrichten</h2>
+      <div id="newsList"></div>
+    </section>
+
+    <!-- PORTFOLIO -->
     <section class="page" id="pg-pos">
-      <h1>Positionen</h1>
+      <h1>Portfolio</h1>
       <div id="positions"></div>
       <button class="bigbtn danger" id="closeAll">Alle schließen</button>
+      <div class="card"><h3>Kontoverlauf <small id="eqHistLbl"></small></h3><div id="eqChart" class="eqchart"></div></div>
+      <div class="card"><h3>Statistik</h3><div class="statgrid" id="statGrid"></div></div>
+      <div class="card"><h3>Gewinn je Wert</h3><div id="perSym"></div></div>
       <div class="card"><h3>Handelsjournal</h3><div class="log" id="log"></div></div>
     </section>
 
+    <!-- ERFOLGE -->
     <section class="page" id="pg-mis">
-      <h1>Fortschritt</h1>
-      <div class="card">
-        <div class="lvlbig"><div class="badge" id="lvlNum">1</div><div><b id="lvl">Level 1</b><small class="num" id="xp" style="color:var(--mute)">0 XP</small></div></div>
-        <div class="lvl"><div class="bar"><i id="xpBar"></i></div></div>
+      <h1>Erfolge</h1>
+      <div class="card lvlcard">
+        <div class="lvlbig"><div class="badge" id="lvlNum">1</div><div><b id="lvl">Level 1</b><small class="num" id="xp">0 XP</small></div></div>
+        <div class="bar thick"><i id="xpBar"></i></div>
+        <p class="nextun" id="nextUnlock"></p>
       </div>
+      <div class="card challenge" id="dailyCard"></div>
       <div class="card"><h3>Tagesmissionen <small>je +50 XP</small></h3><ul class="mis" id="missions"></ul></div>
-      <div class="card"><h3>Ränge</h3><div id="ranks"></div></div>
+      <div class="card"><h3>Abzeichen <small id="achCount"></small></h3><div class="achgrid" id="achGrid"></div></div>
+      <div class="card"><h3>Ränge &amp; Freischaltungen</h3><div id="ranks"></div></div>
     </section>
 
+    <!-- KONTO -->
     <section class="page" id="pg-acc">
       <h1>Konto</h1>
       <div class="card">
@@ -236,21 +95,31 @@ h1{font-size:28px;letter-spacing:-.02em;margin:10px 2px 12px}
         <div class="row"><span>Heute</span><span class="num" id="dayPnl">0,00 €</span></div>
         <div class="row"><span>Freies Geld</span><span class="num" id="cash"></span></div>
         <div class="row"><span>Bester Tag</span><span class="num" id="best">–</span></div>
+        <div class="row"><span>Höchster Kontostand</span><span class="num" id="maxEq">–</span></div>
+        <div class="row"><span>Login-Serie</span><span class="num" id="loginStreak">–</span></div>
+      </div>
+      <div class="card">
+        <h3>Farbthema</h3>
+        <div class="themes" id="themes"></div>
       </div>
       <div class="card">
         <h3>Einstellungen</h3>
         <div class="setrow"><span>Profi-Werkzeuge<small>Hebel, eigene SL/TP, Zeitrahmen, Indikatoren, Zeichnen</small></span><button class="sw" id="pro" aria-label="Profi-Werkzeuge"></button></div>
+        <div class="setrow"><span>Sound<small>Klänge bei Trades, News und Level-ups</small></span><button class="sw" id="snd" aria-label="Sound"></button></div>
         <div class="setrow"><span>Vibration<small>Kurzes Feedback bei Trades</small></span><button class="sw" id="vib" aria-label="Vibration"></button></div>
-        <div class="setrow"><span>Konto zurücksetzen<small>Alles auf 10.000 € und Level 1</small></span><button id="reset" class="danger" style="min-height:40px">Zurücksetzen</button></div>
+        <div class="setrow"><span>News-Pause<small>Spiel pausiert kurz bei Eilmeldungen</small></span><button class="sw" id="npause" aria-label="News-Pause"></button></div>
+        <div class="setrow"><span>Konto zurücksetzen<small>Geld, Level, Erfolge: alles weg</small></span><button id="reset" class="danger" style="min-height:40px">Zurücksetzen</button></div>
       </div>
-      <p class="foot">Alle Kurse sind simuliert, die Werte erfunden, das Geld ist Spielgeld.<br>Charts: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts</a></p>
+      <div class="card"><h3>Börsen-Wissen</h3><div id="tips"></div></div>
+      <p class="foot">Alle Kurse, Firmen und Nachrichten sind erfunden, das Geld ist Spielgeld. Kurslauf <span id="ver"></span><br>Charts: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts</a></p>
     </section>
   </div>
 
   <nav class="tabbar">
     <button data-tab="trade" class="cur"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 7-8"/><path d="M15 6h4v4"/></svg></span>Handeln</button>
-    <button data-tab="pos"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>Positionen<i id="posBadge"></i></button>
-    <button data-tab="mis"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>Fortschritt<i id="misBadge"></i></button>
+    <button data-tab="mkt"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Märkte<i id="mktBadge"></i></button>
+    <button data-tab="pos"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span>Portfolio<i id="posBadge"></i></button>
+    <button data-tab="mis"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>Erfolge<i id="misBadge"></i></button>
     <button data-tab="acc"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>Konto</button>
   </nav>
 </div>
@@ -259,411 +128,17 @@ h1{font-size:28px;letter-spacing:-.02em;margin:10px 2px 12px}
 <div class="sheet" id="sheet" role="dialog" aria-label="Chart-Werkzeuge">
   <div class="grab"></div>
   <h4>Tempo</h4><div class="seg" id="spd"></div>
+  <h4>Darstellung</h4><div class="seg" id="ctype"></div>
   <div class="adv"><h4>Zeitrahmen</h4><div class="seg" id="tfs"></div></div>
   <div class="adv"><h4>Indikatoren</h4><div class="wrapbtns" id="inds"></div></div>
   <div class="adv"><h4>Zeichnen</h4><div class="wrapbtns"><button id="dH">Linie</button><button id="dT">Trendlinie</button><button id="dX">Löschen</button></div></div>
-  <p class="foot simple-only" id="sheetHint" style="margin-top:14px"></p>
+  <p class="foot" id="sheetHint" style="margin-top:14px"></p>
 </div>
 <div class="over" id="over"><div class="card" id="card"></div></div>
+<canvas id="fx"></canvas>
 <div class="toasts" id="toasts"></div>
 <script src="lwc.js"></script>
-<script>
-{
-const LW = window.LightweightCharts;
-const $ = id => document.getElementById(id);
-const TPC = 5, DAYLEN = 120, START = 10000, FEE = 0.0005;
-const ASSETS = {
-  NOVA:{name:'Nova Robotik', p:128, vol:0.0022, dec:2},
-  GLDX:{name:'Goldkontrakt', p:1965, vol:0.0012, dec:1},
-  KRYP:{name:'Krypton Coin', p:41800, vol:0.0036, dec:0}
-};
-const TFS = [[1,'1m'],[5,'5m'],[15,'15m']];
-const SPEEDS = [[0.5,'Langsam'],[1,'Normal'],[2,'Schnell']];
-const TITLES = ['Lehrling','Chartleser','Händler','Analyst','Stratege','Profi','Fondsmanager','Marktmeister'];
-const MISSION_POOL = [
-  {id:'win3', t:'Gewinne 3 Trades', n:3},
-  {id:'sl3', t:'Eröffne 3 Trades mit Stop-Loss', n:3},
-  {id:'shortwin', t:'Mach einen Short-Trade mit Gewinn', n:1},
-  {id:'tp', t:'Lass einen Take-Profit auslösen', n:1},
-  {id:'ret2', t:'Schließ den Tag mit mehr als +2 %', n:1},
-  {id:'trend', t:'Zeichne eine Trendlinie', n:1},
-  {id:'rsilong', t:'Kauf long bei RSI unter 35 und gewinne', n:1},
-  {id:'two', t:'Handle zwei verschiedene Werte', n:2},
-  {id:'nolev', t:'Gewinne einen Trade ohne Hebel (1×)', n:1}
-];
-const fmtE = (v,d=2) => v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d})+' €';
-const fmtP = (v,sym) => v.toLocaleString('de-DE',{minimumFractionDigits:ASSETS[sym].dec,maximumFractionDigits:ASSETS[sym].dec});
-const sgn = v => (v>=0?'+':'')+v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
-const gauss = () => { let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
-const buzz = (ms=12) => { if(S&&S.vib===false) return; try{ window.Android?.haptic?.(ms); }catch(e){} };
-const levelOf = xp => Math.floor(Math.sqrt(xp/60))+1;
-const xpFor = l => 60*(l-1)**2;
-
-let S; // reine Spieldaten (JSON)
-const R = {h:{}, timer:null, lines:{}, draws:[], posLines:[], pending:null, mode:null, lastBarT:null};
-
-function newGen(sym){ const a=ASSETS[sym]; return {p:a.p, mu:0, left:0, vf:1}; }
-function newCandle(sym, t){
-  const g=S.gen[sym], a=ASSETS[sym];
-  if(g.left--<=0){ const r=Math.random(); g.mu = (r<.35?-1:r<.7?1:0)*a.vol*(0.1+Math.random()*0.3); g.left = 25+Math.floor(Math.random()*60); }
-  g.vf = Math.min(2.2, Math.max(.6, g.vf*.96 + .04 + (Math.random()<.01?1:0)));
-  let o=g.p;
-  if(Math.random()<.004){ g.p*=Math.exp((Math.random()<.5?-1:1)*a.vol*(3+Math.random()*4)); }
-  S.data[sym].push({time:t, open:o, high:Math.max(o,g.p), low:Math.min(o,g.p), close:g.p, v:0});
-}
-function tickAsset(sym){
-  const g=S.gen[sym], a=ASSETS[sym], c=S.data[sym][S.data[sym].length-1];
-  g.p *= Math.exp(g.mu/TPC + a.vol*g.vf/Math.sqrt(TPC)*gauss());
-  c.close=g.p; c.high=Math.max(c.high,g.p); c.low=Math.min(c.low,g.p);
-  c.v += Math.round((200+Math.random()*800)*g.vf);
-}
-function advance(){ // ein Tick für alle Werte
-  if(S.sub===0){ S.t+=60; for(const s in ASSETS) newCandle(s,S.t); }
-  for(const s in ASSETS) tickAsset(s);
-  S.sub=(S.sub+1)%TPC;
-  if(S.sub===0){ S.idx++; for(const s in ASSETS){ if(S.data[s].length>900) S.data[s].splice(0,S.data[s].length-720); } }
-}
-function newGame(){
-  S = {v:2, pro:false, t:Math.floor(Date.UTC(2026,0,5,9,0)/1000), sub:0, idx:0, day:1, gen:{}, data:{}, sym:'NOVA', tf:1, speed:0.5,
-    ind:{sma:true,ema:false,bb:false,rsi:false,vol:false}, cash:START, pos:[], journal:[], marks:{}, draws:{},
-    xp:0, best:null, dayStart:START, mis:[], misDone:{}, dayStats:null, phase:'intro', nid:1};
-  for(const s in ASSETS){ S.gen[s]=newGen(s); S.data[s]=[]; S.marks[s]=[]; S.draws[s]=[]; }
-  for(let i=0;i<450*TPC;i++) advance();
-  S.idx=0; startDayData();
-}
-function startDayData(){
-  const pool=MISSION_POOL.filter(m=>S.pro||!['rsilong','trend'].includes(m.id)).sort(()=>Math.random()-.5);
-  S.mis=pool.slice(0,3).map(m=>({id:m.id,t:m.t,n:m.n,k:0}));
-  S.dayStart=equity(); S.idx=0;
-  S.dayStats={trades:0,wins:0,best:0,worst:0,syms:{}};
-}
-
-// Indikatoren
-const price = sym => S.gen[sym].p;
-function agg(sym, tf){
-  const out=[], d=S.data[sym], step=tf*60;
-  for(const c of d){
-    const t=Math.floor(c.time/step)*step, l=out[out.length-1];
-    if(l && l.time===t){ l.high=Math.max(l.high,c.high); l.low=Math.min(l.low,c.low); l.close=c.close; l.v+=c.v; }
-    else out.push({time:t,open:c.open,high:c.high,low:c.low,close:c.close,v:c.v});
-  }
-  return out;
-}
-const aggT = (t,tf=S.tf) => Math.floor(t/(tf*60))*(tf*60);
-function sma(b,n){ let s=0; return b.map((c,i)=>{ s+=c.close; if(i>=n) s-=b[i-n].close; return i>=n-1?{time:c.time,value:s/n}:{time:c.time}; }); }
-function ema(b,n){ const k=2/(n+1); let e; return b.map((c,i)=>{ e = i===0?c.close:c.close*k+e*(1-k); return i>=n-1?{time:c.time,value:e}:{time:c.time}; }); }
-function boll(b,n,m){ const u=[],l=[]; for(let i=0;i<b.length;i++){ if(i<n-1){u.push({time:b[i].time});l.push({time:b[i].time});continue;} let s=0,q=0; for(let j=i-n+1;j<=i;j++){s+=b[j].close;q+=b[j].close**2;} const mean=s/n, sd=Math.sqrt(Math.max(0,q/n-mean**2)); u.push({time:b[i].time,value:mean+m*sd}); l.push({time:b[i].time,value:mean-m*sd}); } return [u,l]; }
-function rsi(b,n=14){ let g=0,l=0; return b.map((c,i)=>{ if(i===0) return {time:c.time}; const ch=c.close-b[i-1].close, up=Math.max(ch,0), dn=Math.max(-ch,0); if(i<=n){ g+=up/n; l+=dn/n; return i===n?{time:c.time,value:l===0?100:100-100/(1+g/l)}:{time:c.time}; } g=(g*(n-1)+up)/n; l=(l*(n-1)+dn)/n; return {time:c.time,value:l===0?100:100-100/(1+g/l)}; }); }
-function lastRsi(sym){ const r=rsi(agg(sym,S.tf)); const v=r[r.length-1]; return v&&v.value; }
-
-// Konto
-const pnl = (p, px=price(p.sym)) => p.dir*(px/p.entry-1)*p.stake*p.lev;
-const equity = () => S.cash + S.pos.reduce((a,p)=>a+p.stake+Math.max(-p.stake,pnl(p)),0);
-
-function open(dir){
-  if(S.phase!=='run' && S.phase!=='pause'){ toast('Starte zuerst den Handelstag.'); return; }
-  const stake=+$('stake').value, lev=+$('lev').value, sym=S.sym, px=price(sym);
-  if(!(stake>=50)){ toast('Mindesteinsatz 50 €.'); return; }
-  const fee=stake*lev*FEE;
-  if(stake+fee>S.cash){ toast('Nicht genug freies Geld.'); return; }
-  const slp=+$('sl').value/100, tpp=+$('tp').value/100;
-  const p={id:S.nid++, sym, dir, entry:px, stake, lev, t:S.t,
-    sl: $('useSl').checked&&slp>0 ? px*(1-dir*slp) : null,
-    tp: $('useTp').checked&&tpp>0 ? px*(1+dir*tpp) : null, rsi:lastRsi(sym)};
-  S.cash-=stake+fee; S.pos.push(p); buzz(18);
-  S.dayStats.syms[sym]=1;
-  if(p.sl) bump('sl3'); bump('two', Object.keys(S.dayStats.syms).length, true);
-  S.marks[sym].push({time:S.t, position:dir>0?'belowBar':'aboveBar', shape:dir>0?'arrowUp':'arrowDown', c:dir>0?'up':'down', text:(dir>0?'L ':'S ')+fmtP(px,sym)});
-  log(`${dir>0?'Long':'Short'} ${sym} ${lev}× zu ${fmtP(px,sym)}`, null);
-  drawMarks(); drawPosLines(); ui();
-}
-function close(p, px, why){
-  const pl=Math.max(-p.stake, pnl(p,px)), fee=p.stake*p.lev*FEE*(px/p.entry), net=pl-fee;
-  S.cash+=p.stake+pl-fee; S.pos=S.pos.filter(q=>q!==p);
-  const st=S.dayStats; st.trades++; if(net>0) st.wins++; st.best=Math.max(st.best,net); st.worst=Math.min(st.worst,net);
-  let xp=0;
-  if(net>0){ xp=5+Math.min(60,Math.round(net/25)); bump('win3'); if(p.dir<0) bump('shortwin'); if(p.lev===1) bump('nolev'); if(p.dir>0&&p.rsi!=null&&p.rsi<35) bump('rsilong'); }
-  else if(why==='Stop-Loss') xp=2;
-  if(why==='Take-Profit') bump('tp');
-  addXp(xp);
-  S.marks[p.sym].push({time:S.t, position:p.dir>0?'aboveBar':'belowBar', shape:'circle', c:net>=0?'up':'down', text:sgn(net)});
-  log(`${why}: ${p.sym} ${p.dir>0?'Long':'Short'}`, net);
-  if(why!=='Manuell') { toast(`${why} ${p.sym}: ${sgn(net)} €`); buzz(net>=0?25:40); } else buzz(12);
-  drawMarks(); drawPosLines();
-}
-function checkStops(){
-  for(const p of [...S.pos]){
-    const px=price(p.sym);
-    if(p.sl!=null && (p.dir>0?px<=p.sl:px>=p.sl)) close(p,p.sl,'Stop-Loss');
-    else if(p.tp!=null && (p.dir>0?px>=p.tp:px<=p.tp)) close(p,p.tp,'Take-Profit');
-    else if(pnl(p,px)<=-p.stake*.95) close(p,px,'Liquidiert');
-  }
-}
-function bump(id, v, abs){
-  const m=S.mis.find(x=>x.id===id); if(!m||m.k>=m.n) return;
-  m.k = abs? Math.min(m.n,v) : m.k+1;
-  if(m.k>=m.n){ addXp(50); toast(`Mission erfüllt: ${m.t} (+50 XP)`); buzz(30); }
-}
-function addXp(n){ if(!n) return; const l0=levelOf(S.xp); S.xp+=n; const l1=levelOf(S.xp); if(l1>l0) toast(`Level ${l1}: ${TITLES[Math.min(l1-1,TITLES.length-1)]}`); }
-function log(txt,v){ S.journal.unshift({d:S.day,txt,v}); S.journal=S.journal.slice(0,60); }
-
-// Ablauf
-function step(){
-  advance(); checkStops();
-  if(S.sub===0 && S.idx>=DAYLEN){ endDay(); }
-  render(false);
-}
-function setRun(on){
-  clearInterval(R.timer); R.timer=null;
-  if(on){ S.phase='run'; R.timer=setInterval(step, 800/S.speed); hideOver(); tab('trade'); }
-  else if(S.phase==='run') S.phase='pause';
-  ui();
-}
-function endDay(){
-  setRun(false);
-  for(const p of [...S.pos]) close(p,price(p.sym),'Börsenschluss');
-  const eq=equity(), ret=(eq/S.dayStart-1)*100;
-  if(ret>2) bump('ret2');
-  if(S.best==null||ret>S.best) S.best=ret;
-  S.phase='end';
-  const st=S.dayStats, broke=eq<100;
-  showOver(`<h2>Börsenschluss, Tag ${S.day}</h2>
-    <div class="big num ${ret>=0?'up':'down'}">${sgn(ret)} %</div>
-    <div class="stats">
-      <div><span>Kontostand</span><b class="num">${fmtE(eq,0)}</b></div>
-      <div><span>Trades</span><b class="num">${st.trades}</b></div>
-      <div><span>Trefferquote</span><b class="num">${st.trades?Math.round(st.wins/st.trades*100):0} %</b></div>
-      <div><span>Bester Trade</span><b class="num">${sgn(st.best)} €</b></div>
-      <div><span>Missionen</span><b class="num">${S.mis.filter(m=>m.k>=m.n).length}/3</b></div>
-      <div><span>Level</span><b class="num">${levelOf(S.xp)}</b></div>
-    </div>
-    <p>${broke?'Dein Konto ist leer. Du startest neu mit 10.000 €.':st.trades===0?'Ohne Trades kein Gewinn. Morgen ist ein neuer Tag.':ret>=0?'Gut gehandelt. Das Konto geht in den nächsten Tag mit.':'Verluste gehören dazu. Achte morgen auf deine Stop-Loss-Marken.'}</p>
-    <button class="primary" id="next">Tag ${S.day+1} starten</button>`);
-  $('next').onclick=()=>{ if(broke){ S.cash=START; S.pos=[]; } S.day++; startDayData(); setRun(true); render(true); };
-  save(); render(false);
-}
-function intro(){
-  showOver(`<h2>Handelstag ${S.day}</h2>
-    <p>Du hast <b class="num">${fmtE(equity(),0)}</b> Spielgeld. Jede Kerze ist eine Minute, der Tag hat ${DAYLEN} Kerzen.</p>
-    <p>Glaubst du, der Kurs steigt? Tipp auf <b class="up">Long</b>. Glaubst du, er fällt? Tipp auf <b class="down">Short</b>. Stop-Loss und Take-Profit setzt das Spiel automatisch.</p>
-    <p>Gewinne bringen XP und Level. Mit dem runden Knopf oben rechts pausierst du.</p>
-    <button class="primary" id="go">Handel starten</button>`);
-  $('go').onclick=()=>setRun(true);
-}
-let curTab='trade';
-function tab(name){
-  curTab=name;
-  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='pg-'+name));
-  document.querySelectorAll('.tabbar [data-tab]').forEach(b=>b.classList.toggle('cur',b.dataset.tab===name));
-  const pg=$('pg-'+name); if(pg) pg.scrollTop=0;
-}
-function sheet(on){ $('sheet').classList.toggle('show',on); $('scrim').classList.toggle('show',on); }
-window.appBack=()=>{
-  if($('sheet').classList.contains('show')){ sheet(false); return true; }
-  if(R.mode){ setMode(null); return true; }
-  if(curTab!=='trade'){ tab('trade'); return true; }
-  save(); return false;
-};
-function showOver(h){ $('card').innerHTML=h; $('over').classList.add('show'); }
-function hideOver(){ $('over').classList.remove('show'); }
-function toast(m){ const e=document.createElement('div'); e.className='toast'; e.textContent=m; $('toasts').append(e); setTimeout(()=>e.remove(),2600); }
-
-// Charts
-let chart, rsiC, cs, vs, ls={}, rs;
-const probe=document.createElement('i'); probe.style.display='none'; document.body.append(probe);
-const col = v => { probe.style.color=`var(--${v})`; return getComputedStyle(probe).color; };
-function theme(){
-  const o={layout:{background:{type:'solid',color:col('card')},textColor:col('mute'),fontFamily:'JetBrains Mono, monospace',fontSize:12},
-    grid:{vertLines:{color:col('line')},horzLines:{color:col('line')}},
-    rightPriceScale:{borderColor:col('line'),minimumWidth:84}, timeScale:{borderColor:col('line')}};
-  chart.applyOptions(o); rsiC.applyOptions(o);
-  cs.applyOptions({upColor:col('up'),downColor:col('down'),wickUpColor:col('up'),wickDownColor:col('down')});
-  ls.sma.applyOptions({color:col('sma')}); ls.ema.applyOptions({color:col('ema')});
-  ls.bbu.applyOptions({color:col('bb')}); ls.bbl.applyOptions({color:col('bb')});
-  rs.applyOptions({color:col('acc')});
-  drawMarks(); drawPosLines(); drawDraws(); render(true);
-}
-function makeCharts(){
-  const base={autoSize:true, crosshair:{mode:LW.CrosshairMode.Normal}, timeScale:{timeVisible:true,secondsVisible:false,rightOffset:6,barSpacing:14}};
-  chart=LW.createChart($('main'),{...base, timeScale:{...base.timeScale, visible:true}});
-  rsiC=LW.createChart($('rsi'),{...base, handleScroll:false, handleScale:false, timeScale:{...base.timeScale, visible:false}});
-  cs=chart.addCandlestickSeries({borderVisible:false});
-  vs=chart.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
-  chart.priceScale('vol').applyOptions({scaleMargins:{top:.84,bottom:0}});
-  const lo={lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false};
-  ls.sma=chart.addLineSeries(lo); ls.ema=chart.addLineSeries(lo);
-  ls.bbu=chart.addLineSeries({...lo,lineWidth:1,lineStyle:LW.LineStyle.Dashed}); ls.bbl=chart.addLineSeries({...lo,lineWidth:1,lineStyle:LW.LineStyle.Dashed});
-  rs=rsiC.addLineSeries({autoscaleInfoProvider:()=>({priceRange:{minValue:0,maxValue:100}}),lineWidth:2,priceLineVisible:false,lastValueVisible:true,priceFormat:{type:'price',precision:0,minMove:1}});
-  rs.createPriceLine({price:70,color:'#dc2d4b',lineStyle:LW.LineStyle.Dotted,lineWidth:1,axisLabelVisible:false});
-  rs.createPriceLine({price:30,color:'#0b9a70',lineStyle:LW.LineStyle.Dotted,lineWidth:1,axisLabelVisible:false});
-  rsiC.priceScale('right').applyOptions({scaleMargins:{top:.08,bottom:.08}});
-  chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{ if(r) rsiC.timeScale().setVisibleLogicalRange(r); });
-  chart.subscribeCrosshairMove(prm=>legend(prm.time!==undefined?prm.seriesData.get(cs):null));
-  chart.subscribeClick(onClick);
-  new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
-}
-function legend(c){
-  const b=R.bars; if(!c) c=b&&b[b.length-1]; if(!c) return;
-  const sym=S.sym, ch=(c.close/c.open-1)*100;
-  if(!S.pro){ $('legend').innerHTML=`<b>${ASSETS[sym].name} (${sym})</b><span class="num ${ch>=0?'up':'down'}">${fmtP(c.close,sym)}</span>`+(S.ind.sma?`<span style="color:${col('sma')}">Linie: Durchschnitt der letzten 20 Kerzen</span>`:''); return; }
-  $('legend').innerHTML=`<b>${sym} · ${TFS.find(x=>x[0]===S.tf)[1]}</b><span class="num">O ${fmtP(c.open,sym)}</span><span class="num">H ${fmtP(c.high,sym)}</span><span class="num">L ${fmtP(c.low,sym)}</span><span class="num ${ch>=0?'up':'down'}">C ${fmtP(c.close,sym)} (${sgn(ch)} %)</span>`+
-    (S.ind.sma?`<span style="color:${col('sma')}">SMA 20</span>`:'')+(S.ind.ema?`<span style="color:${col('ema')}">EMA 50</span>`:'')+(S.ind.bb?`<span>BB 20,2</span>`:'');
-}
-function render(full){
-  const sym=S.sym, bars=agg(sym,S.tf); R.bars=bars;
-  const last=bars[bars.length-1], up=col('up'), dn=col('down');
-  const vol=bars.map(c=>({time:c.time,value:c.v,color:(c.close>=c.open?up:dn).replace('rgb(','rgba(').replace(')',',0.35)')}));
-  if(full){
-    const a=ASSETS[sym], pf={type:'price',precision:a.dec,minMove:1/10**a.dec};
-    cs.applyOptions({priceFormat:pf}); chart.applyOptions({localization:{locale:'de-DE',priceFormatter:v=>fmtP(v,sym)}}); cs.setData(bars); vs.setData(S.ind.vol?vol:[]);
-    const n=bars.length; chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-60),to:n+6});
-  } else { cs.update(last); if(S.ind.vol) vs.update(vol[vol.length-1]); }
-  ls.sma.setData(S.ind.sma?sma(bars,20):[]); ls.ema.setData(S.ind.ema?ema(bars,50):[]);
-  const [u,l]=S.ind.bb?boll(bars,20,2):[[],[]]; ls.bbu.setData(u); ls.bbl.setData(l);
-  rs.setData(rsi(bars));
-  if(full||R.lastBarT!==last.time){ R.lastBarT=last.time; drawDraws(); if(full) drawMarks(); }
-  const r=chart.timeScale().getVisibleLogicalRange(); if(r) rsiC.timeScale().setVisibleLogicalRange(r);
-  legend(null); ui();
-}
-function drawMarks(){
-  if(!cs) return; const by={};
-  for(const m of S.marks[S.sym]){ const t=aggT(m.time); (by[t]=by[t]||[]).push({time:t,position:m.position,shape:m.shape,color:col(m.c),text:m.text}); }
-  const first=S.data[S.sym][0].time;
-  cs.setMarkers(Object.keys(by).map(Number).filter(t=>t>=aggT(first)).sort((a,b)=>a-b).flatMap(t=>by[t]));
-}
-function drawPosLines(){
-  if(!cs) return; R.posLines.forEach(l=>cs.removePriceLine(l)); R.posLines=[];
-  for(const p of S.pos.filter(p=>p.sym===S.sym)){
-    const add=(price,c,title,st)=>R.posLines.push(cs.createPriceLine({price,color:c,lineWidth:1,lineStyle:st,axisLabelVisible:true,title}));
-    add(p.entry,col('acc'),`${p.dir>0?'Long':'Short'} ${p.lev}×`,LW.LineStyle.Solid);
-    if(p.sl!=null) add(p.sl,col('down'),'SL',LW.LineStyle.Dashed);
-    if(p.tp!=null) add(p.tp,col('up'),'TP',LW.LineStyle.Dashed);
-  }
-}
-function drawDraws(){
-  if(!cs) return; R.draws.forEach(d=>d.k==='h'?cs.removePriceLine(d.o):chart.removeSeries(d.o)); R.draws=[];
-  const lastT=R.bars&&R.bars[R.bars.length-1].time, first=aggT(S.data[S.sym][0].time), c=col('acc');
-  for(const d of S.draws[S.sym]){
-    if(d.k==='h'){ R.draws.push({k:'h',o:cs.createPriceLine({price:d.p,color:c,lineWidth:2,lineStyle:LW.LineStyle.Solid,axisLabelVisible:true,title:''})}); continue; }
-    const t1=aggT(d.t1), t2=aggT(d.t2); if(t1===t2||t1<first) continue;
-    const k=(d.p2-d.p1)/(d.t2-d.t1), pts=[{time:t1,value:d.p1+k*(t1-d.t1)}];
-    if(lastT>t1) pts.push({time:lastT,value:d.p1+k*(lastT-d.t1)});
-    if(pts.length<2) continue;
-    const s=chart.addLineSeries({color:c,lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null});
-    s.setData(pts); R.draws.push({k:'t',o:s});
-  }
-}
-function onClick(prm){
-  if(!R.mode||!prm.point||prm.time===undefined) return;
-  const p=cs.coordinateToPrice(prm.point.y); if(p==null) return;
-  if(R.mode==='h'){ S.draws[S.sym].push({k:'h',p}); setMode(null); }
-  else if(!R.pending){ R.pending={t:prm.time,p}; hint('Zweiten Punkt der Trendlinie anklicken'); return; }
-  else { if(prm.time!==R.pending.t){ const [a,b]=prm.time>R.pending.t?[R.pending,{t:prm.time,p}]:[{t:prm.time,p},R.pending]; S.draws[S.sym].push({k:'t',t1:a.t,p1:a.p,t2:b.t,p2:b.p}); bump('trend'); } setMode(null); }
-  drawDraws();
-}
-function setMode(m){ R.mode=m; R.pending=null; $('dH').classList.toggle('on',m==='h'); $('dT').classList.toggle('on',m==='t'); hint(m==='h'?'Klick in den Chart setzt eine Linie':m==='t'?'Ersten Punkt der Trendlinie anklicken':''); }
-function hint(t){ $('hint').textContent=t; $('hint').classList.toggle('show',!!t); }
-
-// Oberfläche
-function put(id,h){ if(R.h[id]!==h){ R.h[id]=h; $(id).innerHTML=h; } }
-function buildStatic(){
-  $('assets').innerHTML=Object.keys(ASSETS).map(s=>`<button class="asset" data-s="${s}" aria-label="${ASSETS[s].name}"><b>${s}</b><span class="num" id="ap-${s}"></span></button>`).join('');
-  $('tfs').innerHTML=TFS.map(([v,l])=>`<button data-tf="${v}">${l}</button>`).join('');
-  $('inds').innerHTML=[['sma','SMA'],['ema','EMA'],['bb','Bollinger'],['rsi','RSI'],['vol','Volumen']].map(([k,l])=>`<button data-i="${k}">${l}</button>`).join(' ');
-  $('spd').innerHTML=SPEEDS.map(([v,l])=>`<button data-sp="${v}">${l}</button>`).join('');
-  $('ranks').innerHTML=TITLES.map((t,i)=>`<div class="row"><span>Level ${i+1}${i===TITLES.length-1?'+':''}</span><span id="rk-${i}">${t}</span></div>`).join('');
-}
-function ui(){
-  for(const s in ASSETS){ const d=S.data[s], c=d[d.length-1], o=d[Math.max(0,d.length-1-S.idx)].open, ch=(c.close/o-1)*100, e=$('ap-'+s);
-    e.textContent=`${fmtP(c.close,s)} ${sgn(ch)}%`; e.className='num '+(s===S.sym?'':ch>=0?'up':'down'); }
-  document.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===S.sym));
-  document.querySelectorAll('[data-tf]').forEach(b=>b.classList.toggle('on',+b.dataset.tf===S.tf));
-  document.querySelectorAll('[data-i]').forEach(b=>b.classList.toggle('on',!!S.ind[b.dataset.i]));
-  document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===S.speed));
-  $('dayLbl').textContent=`Handelstag ${S.day}`; $('dayBar').style.width=Math.min(100,S.idx/DAYLEN*100)+'%'; $('dayLeft').textContent=`${Math.max(0,DAYLEN-S.idx)} Kerzen`;
-  const run=S.phase==='run';
-  put('play', run?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>');
-  $('play').classList.toggle('run',run); $('play').setAttribute('aria-label',run?'Pause':'Start');
-  $('rsiWrap').classList.toggle('off',!S.ind.rsi);
-  document.body.classList.toggle('simple',!S.pro); $('pro').classList.toggle('on',!!S.pro); $('vib').classList.toggle('on',S.vib!==false);
-  document.querySelectorAll('[data-lev]').forEach(b=>b.classList.toggle('on',b.dataset.lev===$('lev').value));
-  $('sheetHint').textContent=S.pro?'':'Zeitrahmen, Indikatoren und Zeichnen gibt es mit den Profi-Werkzeugen (Konto → Einstellungen).';
-  const eq=equity(), dp=eq-S.dayStart, lv=levelOf(S.xp);
-  $('eq').textContent=fmtE(eq); $('dayPnl').textContent=`${sgn(dp)} € (${sgn(dp/S.dayStart*100)} %)`; $('dayPnl').className='num '+(dp>=0?'up':'down');
-  $('hdrEq').textContent=fmtE(eq); $('hdrPnl').textContent=`Heute ${sgn(dp)} € (${sgn(dp/S.dayStart*100)} %)`; $('hdrPnl').className='num '+(dp>=0?'up':'down');
-  $('cash').textContent=fmtE(S.cash); $('best').textContent=S.best==null?'–':sgn(S.best)+' %';
-  $('lvl').textContent=`Level ${lv} · ${TITLES[Math.min(lv-1,TITLES.length-1)]}`; $('lvlNum').textContent=lv; $('title').textContent=`${TITLES[Math.min(lv-1,TITLES.length-1)]} · Level ${lv}`;
-  TITLES.forEach((t,i)=>{ const e=$('rk-'+i); if(e) e.className=i===Math.min(lv-1,TITLES.length-1)?'up':i<lv-1?'':'fut'; });
-  $('xpBar').style.width=((S.xp-xpFor(lv))/(xpFor(lv+1)-xpFor(lv))*100)+'%'; $('xp').textContent=`${S.xp} / ${xpFor(lv+1)} XP`;
-  const sym=S.sym, px=price(sym), st=+$('stake').value||0, lev=+$('lev').value, sl=+$('sl').value, tp=+$('tp').value;
-  put('preview',!S.pro?`Jeder Trade bekommt automatisch einen Stop-Loss bei ${$('sl').value} % und einen Take-Profit bei ${$('tp').value} %. Möglicher Verlust <span class="num down">${fmtE(st*lev*sl/100)}</span>, Ziel <span class="num up">${fmtE(st*lev*tp/100)}</span>.`:`Positionsgröße <span class="num">${fmtE(st*lev,0)}</span>`+($('useSl').checked?` · Risiko bis SL <span class="num down">${fmtE(st*lev*sl/100)}</span>`:'')+($('useTp').checked?` · Ziel <span class="num up">${fmtE(st*lev*tp/100)}</span>`:'')+` · Gebühr 0,05 %`);
-  put('positions',S.pos.length?S.pos.map(p=>`<div class="pos"><div><span class="d ${p.dir>0?'l':'s'}">${p.dir>0?'LONG':'SHORT'}</span><b>${p.sym}</b> <span class="num" style="color:var(--mute);font-size:14px">${p.lev}× ${fmtE(p.stake,0)}</span></div><span class="num pl" id="pv-${p.id}"></span><small class="num">ab ${fmtP(p.entry,p.sym)}${p.sl?' · SL '+fmtP(p.sl,p.sym):''}${p.tp?' · TP '+fmtP(p.tp,p.sym):''} · <span id="pp-${p.id}"></span></small><button data-c="${p.id}">Schließen</button></div>`).join(''):'<p class="empty">Keine offenen Positionen.<br>Geh auf „Handeln“ und tipp auf Long oder Short.</p>');
-  $('closeAll').style.display=S.pos.length>1?'':'none';
-  const tot=S.pos.reduce((a,p)=>a+Math.max(-p.stake,pnl(p)),0);
-  put('strip',S.pos.length?`<span>${S.pos.length} offen · <b class="num ${tot>=0?'up':'down'}">${sgn(tot)} €</b></span><button data-tab="pos">Ansehen ›</button>`:`<span>${fmtP(px,sym)} · ${ASSETS[sym].name}</span><span></span>`);
-  const pb=$('posBadge'); pb.textContent=S.pos.length; pb.classList.toggle('show',S.pos.length>0);
-  const open_=S.mis.filter(m=>m.k<m.n).length, mb=$('misBadge'); mb.textContent=open_; mb.classList.toggle('show',open_>0);
-  for(const p of S.pos){ const v=pnl(p); $('pv-'+p.id).textContent=sgn(v)+' €'; $('pv-'+p.id).className='num '+(v>=0?'up':'down'); $('pp-'+p.id).textContent=sgn(v/p.stake*100)+' %'; }
-  put('missions',S.mis.map(m=>`<li class="${m.k>=m.n?'done':''}"><i>${m.k>=m.n?'✓':''}</i><span>${m.t}</span><em class="num">${Math.min(m.k,m.n)}/${m.n}</em></li>`).join(''));
-  put('log',S.journal.length?S.journal.map(j=>`<div><span>T${j.d} ${j.txt}</span>${j.v==null?'':`<span class="num ${j.v>=0?'up':'down'}">${sgn(j.v)} €</span>`}</div>`).join(''):'<p class="empty">Noch keine Trades.</p>');
-}
-function save(){ try{ localStorage.setItem('kurslauf.v2', JSON.stringify(S)); }catch(e){} }
-
-function bind(){
-  document.addEventListener('click',e=>{
-    const b=e.target.closest('button'); if(!b) return;
-    if(b.dataset.tab){ tab(b.dataset.tab); buzz(6); }
-    else if(b.dataset.st){ const v=b.dataset.st==='max'?Math.floor(S.cash/(1+(+$('lev').value)*FEE)/50)*50:+b.dataset.st; $('stake').value=Math.max(50,v); ui(); buzz(6); }
-    else if(b.dataset.lev){ $('lev').value=b.dataset.lev; ui(); buzz(6); }
-    else if(b.dataset.s){ S.sym=b.dataset.s; setMode(null); drawPosLines(); render(true); drawMarks(); buzz(6); }
-    else if(b.dataset.tf){ S.tf=+b.dataset.tf; render(true); drawMarks(); }
-    else if(b.dataset.i){ S.ind[b.dataset.i]=!S.ind[b.dataset.i]; render(true); }
-    else if(b.dataset.sp){ S.speed=+b.dataset.sp; if(S.phase==='run') setRun(true); else ui(); }
-    else if(b.dataset.c){ const p=S.pos.find(q=>q.id===+b.dataset.c); if(p){ close(p,price(p.sym),'Manuell'); ui(); } }
-    if(b.id==='dH'||b.id==='dT') sheet(false);
-  });
-  $('play').onclick=()=>{ buzz(10); if(S.phase==='end') return; if(S.phase==='intro'){ setRun(true); return; } setRun(S.phase!=='run'); };
-  $('toolsBtn').onclick=()=>sheet(true); $('scrim').onclick=()=>sheet(false);
-  $('vib').onclick=()=>{ S.vib=S.vib===false; ui(); buzz(15); save(); };
-  const stepStake=d=>{ const v=(+$('stake').value||0)+d; $('stake').value=Math.max(50,Math.round(v/50)*50); ui(); buzz(6); };
-  $('stMinus').onclick=()=>stepStake(-250); $('stPlus').onclick=()=>stepStake(250);
-  $('pro').onclick=()=>{ S.pro=!S.pro; if(!S.pro){ S.tf=1; S.ind={sma:true,ema:false,bb:false,rsi:false,vol:false}; $('lev').value='1'; $('useSl').checked=true; $('useTp').checked=true; setMode(null); } render(true); };
-  $('buy').onclick=()=>open(1); $('sell').onclick=()=>open(-1);
-  $('closeAll').onclick=()=>{ for(const p of [...S.pos]) close(p,price(p.sym),'Manuell'); ui(); };
-  $('dH').onclick=()=>setMode(R.mode==='h'?null:'h'); $('dT').onclick=()=>setMode(R.mode==='t'?null:'t');
-  $('dX').onclick=()=>{ S.draws[S.sym]=[]; setMode(null); drawDraws(); };
-  let armed=false;
-  $('reset').onclick=()=>{ if(!armed){ armed=true; $('reset').textContent='Sicher? Nochmal tippen'; buzz(20); setTimeout(()=>{armed=false;$('reset').textContent='Zurücksetzen';},3000); return; }
-    setRun(false); newGame(); R.draws.forEach(d=>d.k==='h'?cs.removePriceLine(d.o):chart.removeSeries(d.o)); R.draws=[]; drawPosLines(); render(true); drawMarks(); intro(); save(); };
-  ['stake','lev','sl','tp','useSl','useTp'].forEach(id=>$(id).addEventListener('input',ui));
-  document.addEventListener('keydown',e=>{
-    if(e.target.matches('input,select')||e.metaKey||e.ctrlKey) return;
-    const k=e.key.toLowerCase();
-    if(k===' '){ e.preventDefault(); if(S.phase==='intro') setRun(true); else if(S.phase!=='end') setRun(S.phase!=='run'); }
-    else if(k==='b') open(1); else if(k==='s') open(-1);
-    else if(k==='x'){ for(const p of [...S.pos]) close(p,price(p.sym),'Manuell'); ui(); }
-    else if(k==='escape') setMode(null);
-  });
-  setInterval(save,5000); addEventListener('pagehide',save);
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(S.phase==='run') setRun(false); save(); } });
-  $('stake').addEventListener('focus',e=>e.target.select());
-  document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('input')) e.target.blur(); });
-}
-
-function start(data){
-  let saved=data&&data.gen&&data.v===2?data:null;
-  if(!saved){ try{ const j=JSON.parse(localStorage.getItem('kurslauf.v2')); if(j&&j.gen&&j.data&&j.v===2) saved=j; }catch(e){} }
-  if(saved){ S=saved; if(S.phase==='run') S.phase='pause'; } else newGame();
-  buildStatic(); makeCharts(); bind(); theme(); render(true);
-  window.claude?.hot?.snapshot?.(()=>S);
-  if(S.phase==='intro') intro();
-  else if(S.phase==='end'){ S.phase='pause'; S.day++; startDayData(); intro(); S.phase='intro'; }
-  else showOver(`<h2>Willkommen zurück</h2><p>Handelstag ${S.day}, noch ${DAYLEN-S.idx} Kerzen. Deine Positionen sind noch offen.</p><button class="primary" id="go">Weiter handeln</button>`), $('go').onclick=()=>setRun(true);
-}
-if(!LW){ document.body.insertAdjacentHTML('afterbegin','<p style="padding:16px">Die Chart-Bibliothek konnte nicht geladen werden. Bitte Seite neu laden.</p>'); }
-else window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-}
-</script>
+<script src="data.js"></script>
+<script src="game.js"></script>
 </body>
 </html>

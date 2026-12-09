@@ -97,6 +97,12 @@ public class MainActivity extends Activity {
     /** Kurzes Vibrieren aus dem Spiel heraus (window.Android.haptic(ms)). */
     private class Bridge {
         @JavascriptInterface
+        public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+            catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface
         public void haptic(int ms) {
             runOnUiThread(() -> {
                 try {
