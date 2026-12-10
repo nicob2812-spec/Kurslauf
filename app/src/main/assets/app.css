@@ -348,3 +348,34 @@ h2.sub small{font-size:13px;color:var(--mute);font-weight:500}
 
 .spdbtn{min-height:30px;padding:3px 10px;border-radius:999px;font:700 12.5px "Space Grotesk",sans-serif;background:var(--card2);color:var(--ink);flex:none;display:flex;align-items:center;gap:4px}
 .spdbtn.fast{background:color-mix(in srgb,var(--acc) 22%,var(--card2));color:var(--acc)}
+
+/* 3.1 */
+.career{background:linear-gradient(135deg,color-mix(in srgb,var(--up) 16%,var(--card)),var(--card) 70%)}
+.cr-top{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--up);font-weight:700}
+.cr-t{font-size:19px;font-weight:700;margin:4px 0 2px}
+.cr-d{color:var(--mute);font-size:14px;margin-bottom:10px}
+.cr-foot{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:8px}
+.cr-path{display:flex;gap:3px;margin-top:12px}
+.cr-path i{flex:1;height:5px;border-radius:3px;background:var(--card2)}
+.cr-path i.on{background:var(--up)}.cr-path i.cur{background:var(--gold)}
+.weekly .wk{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.weekly .wk:last-of-type{border:0}
+.weekly .wk span{flex:1}
+.weekly .wk .bar{flex:none;width:70px}
+.weekly .wk em{font-style:normal;color:var(--mute);font-size:12.5px;min-width:74px;text-align:right}
+.weekly .wk.done span{color:var(--mute);text-decoration:line-through}
+.chest{width:100%;margin-top:10px;font-weight:700}
+.chest.ready{background:linear-gradient(135deg,var(--gold),var(--sma));color:#1a1300;animation:pulse 1.6s infinite}
+.pname{width:100%;font:600 17px "Space Grotesk",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);outline:none;margin-bottom:10px}
+.avs{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.avs button{font-size:22px;padding:0;min-height:40px;background:var(--card2)}
+.avs button.on{background:var(--acc)}
+.movers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.movers h3{grid-column:1/-1;margin:0}
+.movers .mv{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;background:none;min-height:30px;border-radius:0;width:100%}
+.movers small{color:var(--mute);font-size:12px}
+.sotd{color:var(--gold)}
+.asset .sotdb{position:absolute;top:3px;right:6px;font-size:11px}
+.tickup{animation:tku .5s}.tickdn{animation:tkd .5s}
+@keyframes tku{30%{background:color-mix(in srgb,var(--up) 35%,transparent)}}
+@keyframes tkd{30%{background:color-mix(in srgb,var(--down) 35%,transparent)}}

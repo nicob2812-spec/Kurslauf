@@ -224,5 +224,43 @@ const TIPS = [
   ['Teilgewinne','Mit „Halbe schließen“ sicherst du einen Teil des Gewinns und lässt den Rest weiterlaufen.']
 ];
 
-return {ASSETS, CATS, CATN, TITLES, LEVS, THEMES, BONUS, PHASES, NEWS, SPECIAL, MACRO, MISSIONS, DAILY, ACH, TIPS, SHOP, BOOST, WHEEL, LEAGUES, BOTS};
+
+// Karriere: [Titel, Beschreibung, Fortschritt(S)->[ist,soll], Geld]
+const lg = s => s.league?s.league.tier:0;
+const CAREER = [
+  ['Der erste Schritt','Eröffne deinen ersten Trade', s=>[s.st.opened,1], 500],
+  ['Erste Gewinne','Gewinne 3 Trades', s=>[s.st.wins,3], 750],
+  ['Ziel getroffen','Lass 2 Take-Profits auslösen', s=>[s.st.tp,2], 1000],
+  ['Zeitung lesen','Gewinne 2 News-Trades', s=>[s.st.newsWins,2], 1000],
+  ['Ein guter Tag','Beende einen Handelstag im Plus', s=>[s.st.bestGreen,1], 1000],
+  ['Wachstum','Erreiche 12.500 € Kontostand', s=>[Math.floor(s.st.maxEq),12500], 1500],
+  ['Die Liga ruft','Spiele eine komplette Liga-Saison', s=>[(s.league?s.league.season:1)-1,1], 2000],
+  ['Allrounder','Gewinne mit Aktie, Krypto und Rohstoff', s=>[Object.keys(s.st.catWins||{}).length,3], 2000],
+  ['Erste Investition','Kauf ein Upgrade im Shop', s=>[s.st.buys,1], 1500],
+  ['Heiße Hand','Schaff 5 Gewinne in Folge', s=>[s.st.bestStreak,5], 2500],
+  ['Viertel-Hunderter','Erreiche 25.000 € Kontostand', s=>[Math.floor(s.st.maxEq),25000], 3000],
+  ['Gegen den Strom','Gewinne 15 Short-Trades', s=>[s.st.shortWins,15], 3000],
+  ['Hebelwirkung','Gewinne einen Trade mit 10× Hebel', s=>[s.st.lev10,1], 3000],
+  ['Aufsteiger','Erreiche die Silber-Liga', s=>[lg(s),1], 4000],
+  ['Routine','Schließ 50 Trades ab', s=>[s.st.trades,50], 4000],
+  ['Halbe Sechsstelligkeit','Erreiche 50.000 € Kontostand', s=>[Math.floor(s.st.maxEq),50000], 6000],
+  ['Gold wert','Erreiche die Gold-Liga', s=>[lg(s),2], 8000],
+  ['Gut vernetzt','Gewinne 3 Trades nach Insider-Tipps', s=>[s.st.insiderWins,3], 6000],
+  ['Sechsstellig','Erreiche 100.000 € Kontostand', s=>[Math.floor(s.st.maxEq),100000], 10000],
+  ['Die Glocke läutet','Mach deinen ersten Börsengang', s=>[s.prestige||0,1], 25000],
+  ['Platin-Status','Erreiche die Platin-Liga', s=>[lg(s),3], 20000],
+  ['Profi-Händler','Schließ 250 Trades ab', s=>[s.st.trades,250], 15000],
+  ['Diamantenhände','Erreiche die Diamant-Liga', s=>[lg(s),4], 30000],
+  ['Serien-Gründer','Mach deinen zweiten Börsengang', s=>[s.prestige||0,2], 50000],
+  ['Börsenlegende','Erreiche die Legenden-Liga', s=>[lg(s),5], 100000]
+];
+// Wochenaufträge: [id, Text, Ziel]
+const WEEKLY = [
+  ['profit','Verdiene 5.000 € Gewinn',5000],['wins','Gewinne 30 Trades',30],['days','Spiele 5 Handelstage',5],
+  ['news','Gewinne 6 News-Trades',6],['tp','Lass 10 Take-Profits auslösen',10],['trades','Schließ 50 Trades ab',50],
+  ['green','Beende 3 Handelstage im Plus',3],['sotd','Gewinne 8 Trades mit der Aktie des Tages',8],['short','Verdiene 2.000 € mit Short-Trades',2000]
+];
+const AVATARS = ['🫵','😎','🦊','🐺','🦈','🐂','🐻','🦉','🤖','👑','🧠','🚀','💎','🐲','🦄','🐸'];
+
+return {CAREER, WEEKLY, AVATARS, ASSETS, CATS, CATN, TITLES, LEVS, THEMES, BONUS, PHASES, NEWS, SPECIAL, MACRO, MISSIONS, DAILY, ACH, TIPS, SHOP, BOOST, WHEEL, LEAGUES, BOTS};
 })();
