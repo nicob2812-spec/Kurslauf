@@ -5,6 +5,16 @@ const {ASSETS, CATS, CATN, TITLES, LEVS, THEMES, BONUS, PHASES, NEWS, SPECIAL, M
 const $ = id => document.getElementById(id);
 const TPC = 5, DAYLEN = 120, START = 10000, FEE = 0.0005, KEEP = 480;
 const SYMS = Object.keys(ASSETS);
+const EVENTS = {
+  hexe:{n:'Großer Verfallstag', i:'🧙', d:'Alle Kurse schwanken fast doppelt so stark. Dafür gibt es heute doppelte XP!', vf:{aktie:1.7,krypto:1.7,rohstoff:1.7}, xp:2},
+  krypto:{n:'Krypto-Wahnsinn', i:'🪙', d:'Kryptowerte drehen völlig durch, und es gibt viel mehr Krypto-News.', vf:{krypto:2.1}, news:2, cat:'krypto', xp:1.25},
+  rally:{n:'Rohstoff-Rally', i:'🛢️', d:'Rohstoffe sind heute heiß begehrt und neigen stark nach oben.', bias:{rohstoff:2.2}, xp:1.25},
+  crash:{n:'Schwarzer Tag', i:'🌩️', d:'Nervöse Märkte: Aktien rutschen ab, Flash-Crashs sind viel wahrscheinlicher. Short-Händler freuen sich.', bias:{aktie:-1.8}, crash:12, xp:1.5},
+  flut:{n:'Nachrichtenflut', i:'📰', d:'Heute jagt eine Meldung die nächste. Perfekt für News-Trader.', news:3, xp:1.25},
+  tech:{n:'Tech-Tag', i:'💻', d:'Zukunftsaktien sind gefragt: Nova, Qubit, Pixel, Velo und Aura neigen nach oben.', only:['NOVA','QBIT','PIXL','VELO','AURA'], bias:{aktie:2}, xp:1.25}
+};
+const evt = () => S&&S.event&&S.event.day===S.day ? EVENTS[S.event.id] : null;
+const CARD_T = [[3,'Bronze','#cd7f32',500],[10,'Silber','#c0c0c0',1500],[25,'Gold','#f5c542',4000],[60,'Diamant','#7ad7ff',10000]];
 const TFS = [[1,'1m'],[5,'5m'],[15,'15m']];
 const SPEEDS = [[0.5,'Langsam'],[1,'Normal'],[2,'Schnell'],[4,'Turbo']];
 const CTYPES = [['candle','Kerzen'],['line','Linie'],['area','Fläche']];
@@ -107,7 +117,8 @@ function newCandle(sym, t){
 function tickAsset(sym){
   const g=S.gen[sym], a=ASSETS[sym], c=S.data[sym][S.data[sym].length-1], ph=R.live?phase():PHASES[0];
   const sh=R.shock[a.cat]||0, z=0.82*gauss()+0.45*sh;
-  g.p *= Math.exp((g.mu + (g.nmu||0) + ph.bias*a.vol*0.1)/TPC + a.vol*g.vf*ph.vf/Math.sqrt(TPC)*z);
+  const ev=R.live?evt():null, evOk=ev&&(!ev.only||ev.only.includes(sym)), evb=evOk&&ev.bias?(ev.bias[a.cat]||0):0, evv=ev&&ev.vf?(ev.vf[a.cat]||1):1;
+  g.p *= Math.exp((g.mu + (g.nmu||0) + ph.bias*a.vol*0.1 + evb*a.vol*0.1)/TPC + a.vol*g.vf*ph.vf*evv/Math.sqrt(TPC)*z);
   if(!(g.p>0)) g.p=a.p*0.01;
   c.close=g.p; c.high=Math.max(c.high,g.p); c.low=Math.min(c.low,g.p);
   c.v += Math.round((200+Math.random()*800)*g.vf*(g.nleft>0?2.5:1));
@@ -128,14 +139,15 @@ function seedAsset(sym){ // Verlauf für einen neuen Wert nachträglich erzeugen
 /* ---------- Nachrichten & Ereignisse ---------- */
 function candleEvents(){
   for(const n of [...(S.pend||[])]) if(n.at<=S.t){ S.pend=S.pend.filter(x=>x!==n); fire(n); }
-  if(Math.random()<1/24) makeNews();
-  if(Math.random()<1/700) flashCrash();
+  const ev=evt();
+  if(Math.random()<(ev&&ev.news||1)/24) makeNews(ev&&ev.cat);
+  if(Math.random()<(ev&&ev.crash||1)/700) flashCrash();
 }
 function applyNews(syms, dir, k){
   for(const s of syms){ const g=S.gen[s], a=ASSETS[s], L=6+Math.floor(Math.random()*9);
     g.p*=Math.exp(dir*k*a.vol*0.3); g.nmu=dir*k*a.vol*0.7/L; g.nleft=L; g.ndir=dir; }
 }
-function makeNews(){
+function makeNews(focusCat){
   let n;
   if(Math.random()<.2){
     const m=pick(MACRO), k=5+Math.random()*7, eff=[];
@@ -143,7 +155,7 @@ function makeNews(){
     for(const [s,f] of eff) applyNews([s], Math.sign(f), k*Math.abs(f));
     n={txt:m.t, syms:eff.map(e=>e[0]), dir:0, macro:true, fx:Object.fromEntries(eff)};
   } else {
-    const pool=SYMS.filter(s=>unlocked(s)); const sym=Math.random()<.35?S.sym:pick(pool.length?pool:SYMS); const a=ASSETS[sym];
+    let pool=SYMS.filter(s=>unlocked(s)); if(focusCat&&Math.random()<.7){ const f=pool.filter(s=>ASSETS[s].cat===focusCat); if(f.length) pool=f; } const sym=!focusCat&&Math.random()<.35?S.sym:pick(pool.length?pool:SYMS); const a=ASSETS[sym];
     const dir=Math.random()<.5?1:-1, key=dir>0?'pos':'neg';
     const list=[...NEWS[a.cat][key], ...((SPECIAL[sym]&&SPECIAL[sym][key])||[]), ...((SPECIAL[sym]&&SPECIAL[sym][key])||[])];
     let txt=pick(list).replaceAll('{n}',a.name); const rumor=Math.random()<.2, k=6+Math.random()*8;
@@ -215,7 +227,9 @@ function startDayData(){
   const pool=MISSIONS.filter(m=>S.pro||!m.pro).sort(()=>Math.random()-.5);
   S.mis=pool.slice(0,3+sh('mis')).map(m=>({id:m.id,t:m.t,n:m.n,k:0}));
   S.dayStart=equity(); S.idx=0;
-  { const pool=SYMS.filter(x=>unlocked(x)); S.sotd=pick(pool.length?pool:['NOVA']); }
+  { const pool=SYMS.filter(x=>unlocked(x)); S.sotd=pick(pool.length?pool:['NOVA']);
+    S.event=S.day>1&&S.day%5===0?{day:S.day, id:pick(Object.keys(EVENTS))}:null;
+    S.prog={day:S.day, opts:[...pool].sort(()=>Math.random()-.5).slice(0,3), pick:null}; }
   S.dayStats={trades:0,wins:0,best:0,worst:0,syms:{},cats:{},news:0,achs:[]};
   for(const s of SYMS) S.marks[s]=S.marks[s].filter(m=>m.time>=S.data[s][0].time);
 }
@@ -265,7 +279,7 @@ const gift = v => { S.cash+=v; S.dayStart+=v; };
 const feeRate = () => S.boost&&S.boost.nofee===S.day ? 0 : FEE*(1-0.25*((S.shop&&S.shop.fee)||0));
 const sh = id => (S.shop&&S.shop[id])||0;
 const comboMul = () => 1+0.1*Math.min(10,Math.max(0,S.st.streak));
-const xpMul = () => (S.boost&&S.boost.xp2===S.day?2:1)*(1+0.25*(S.prestige||0));  // Geschenke zählen nicht als Handelsgewinn
+const xpMul = () => (S.boost&&S.boost.xp2===S.day?2:1)*(1+0.25*(S.prestige||0))*((evt()&&evt().xp)||1);  // Geschenke zählen nicht als Handelsgewinn
 const pnl = (p, px=price(p.sym)) => p.dir*(px/p.entry-1)*p.stake*p.lev;
 const equity = () => S.cash + S.pos.reduce((a,p)=>a+p.stake+Math.max(-p.stake,pnl(p)),0) + (S.orders||[]).reduce((a,o)=>a+o.res,0);
 
@@ -328,6 +342,7 @@ function close(p, px, why){
   if(why!=='Manuell'){ toast(`${why} ${p.sym}: ${sgn(net)} €`, net>=0?'good':'bad'); }
   snd(net>=0?'win':'loss'); buzz(net>=0?25:40);
   flash(net>=0); floatPl(net, p.sym); if(net>0) coinBurst(Math.min(24,4+Math.round(net/60))); if(net<-300||why==='Liquidiert') shake();
+  if(net>0){ S.st.symWins=S.st.symWins||{}; S.st.symWins[p.sym]=(S.st.symWins[p.sym]||0)+1; checkCard(p.sym); }
   if(net>0) hof('trades',{v:net,d:S.day,t:`${p.sym} ${p.dir>0?'Long':'Short'} ${p.lev}×`}); addXp(xp); dailyEv('close',{p,net,why}); weekEv('close',{p,net,why}); trackEq(); checkAch();
   drawMarks(); drawPosLines();
 }
@@ -405,6 +420,9 @@ function endDay(){
   for(const p of [...S.pos]) close(p,price(p.sym),'Börsenschluss');
   const eq0=equity(), ret=(eq0/S.dayStart-1)*100, L=S.st;
   const zins=Math.round(S.cash*0.005*sh('zins')); if(zins>0) S.cash+=zins;
+  let progRes=''; { const P=S.prog; if(P&&P.day===S.day&&P.pick){ const win=[...P.opts].sort((a,b)=>dayChg(b)-dayChg(a))[0];
+    if(win===P.pick){ S.cash+=1500; addXp(100); S.st.progWins=(S.st.progWins||0)+1; progRes=`<p>🔮 Prognose richtig! <b>${win}</b> lag vorn: <b class="num up">+1.500 €</b>, +100 XP</p>`; }
+    else progRes=`<p>🔮 Prognose daneben: <b>${win}</b> lag vorn (${sgn(dayChg(win))} %), nicht ${P.pick}.</p>`; } }
   const eq=equity(); const lgRes=leagueDay(ret);
   if(ret>2) bump('ret2');
   if(S.best==null||ret>S.best) S.best=ret;
@@ -428,16 +446,21 @@ function endDay(){
       <div><span>Level</span><b class="num">${levelOf(S.xp)}</b></div>
     </div>
     ${zins>0?`<p>🏦 Zinsen auf dein freies Geld: <b class="num up">+${fmtE(zins,0)}</b></p>`:''}
+    ${progRes}
     ${lgRes}
     ${achs.length?`<p>Neue Abzeichen: <b>${achs.map(a=>a.i+' '+a.t).join(', ')}</b></p>`:''}
     <p>${broke?'Dein Konto ist leer. Du startest neu mit 10.000 €. Schaffst du es zurück auf 20.000 €? Dann gibt es das Phönix-Abzeichen.':st.trades===0?'Ohne Trades kein Gewinn. Morgen ist ein neuer Tag.':ret>=5?'Überragend gehandelt! 🚀':ret>=0?'Gut gehandelt. Das Konto geht in den nächsten Tag mit.':'Verluste gehören dazu. Achte morgen auf deine Stop-Loss-Marken.'}</p>
     <div class="phasebox"><span class="mute">Ausblick für Tag ${S.day+1}</span><b class="${phCls(np.id)}">${np.n}</b>${np.d}</div>
     <button class="primary" id="next">Tag ${S.day+1} starten</button>`);
-  $('next').onclick=()=>{ if(broke){ S.cash=START; S.pos=[]; } S.day++; startDayData(); loginCheck(); setRun(true); render(true); toast(`${phase().n}`); if(R.seasonEnd){ const o=R.seasonEnd; R.seasonEnd=null; queueOver(o); } };
+  $('next').onclick=()=>{ if(broke){ S.cash=START; S.pos=[]; } S.day++; startDayData(); loginCheck(); S.phase='intro'; render(true); intro(); if(R.seasonEnd){ const o=R.seasonEnd; R.seasonEnd=null; R.queue.push(o); } };
   save(); render(false);
 }
 const phCls = id => id==='bull'?'phase-bull':id==='bear'?'phase-bear':id==='vol'?'phase-vol':'';
 function tipOfDay(){ const t=TIPS[(S.day+hash(today()))%TIPS.length]; return `<div class="tipbox">💡 <b>${t[0]}:</b> ${t[1]}</div>`; }
+function progBox(){
+  const P=S.prog; if(!P||P.day!==S.day||P.opts.length<2) return '';
+  return `<div class="phasebox prog"><span class="mute">🔮 Tagesprognose: Welcher Wert steigt heute am stärksten?</span><div class="progbtns">${P.opts.map(s=>`<button data-prog="${s}" class="${P.pick===s?'on':''}">${s}</button>`).join('')}</div><small class="mute">Richtig getippt: +1.500 € und +100 XP</small></div>`;
+}
 function intro(extra=''){
   const ph=phase();
   showOver(`<div class="kicker">Handelstag ${S.day}</div><h2>${S.day===1&&!S.st.trades?'Willkommen bei Kurslauf':'Bereit für die Börse?'}</h2>
@@ -445,6 +468,8 @@ function intro(extra=''){
     <p>Du hast <b class="num">${fmtE(equity(),0)}</b> Spielgeld. Jede Kerze ist eine Minute, der Tag hat ${DAYLEN} Kerzen.</p>
     ${S.day===1&&!S.st.trades?`<p>Steigt der Kurs? Tipp auf <b class="up">Long</b>. Fällt er? Tipp auf <b class="down">Short</b>. Stop-Loss und Take-Profit setzt das Spiel automatisch. Achte auf <b>Eilmeldungen</b>: Sie bewegen die Kurse.</p>`:''}
     <div class="phasebox"><span class="mute">Marktphase heute</span><b class="${phCls(ph.id)}">${ph.n}</b>${ph.d}</div>
+    ${evt()?`<div class="phasebox evbox"><span class="mute">Event-Tag!</span><b>${evt().i} ${evt().n}</b>${evt().d}${evt().xp>1?` <b class="gold" style="display:inline">XP ×${String(evt().xp).replace('.',',')}</b>`:''}</div>`:''}
+    ${progBox()}
     ${S.sotd?`<div class="phasebox"><span class="mute">⭐ Aktie des Tages</span><b class="sotd">${ASSETS[S.sotd].name} (${S.sotd})</b>Gewinne damit bringen heute 50 % mehr XP.</div>`:''}
     ${tipOfDay()}
     <button class="primary" id="go">Handel starten</button>`);
@@ -674,7 +699,7 @@ function ui(){
   $('stars').textContent='⭐'.repeat(Math.min(5,S.prestige||0)); const cm=comboMul(); $('combo').textContent=`🔥×${cm.toFixed(1).replace('.',',')}`; $('combo').classList.toggle('show',S.st.streak>=2);
   $('trailRow').classList.toggle('show',!!sh('trail'));
   const sb=$('shopBadge'); sb.className=wheelFree()?'show dot':'';
-  const ph=phase(); $('phaseLbl').textContent=ph.n; $('phaseLbl').className=phCls(ph.id);
+  const ph=phase(), ev=evt(); $('phaseLbl').textContent=ev?ev.i+' '+ev.n:ph.n; $('phaseLbl').className=ev?'gold':phCls(ph.id);
   const eq=equity(), dp=eq-S.dayStart;
   $('eq').textContent=fmtE(eq); $('dayPnl').textContent=`${sgn(dp)} € (${sgn(dp/S.dayStart*100)} %)`; $('dayPnl').className='num '+(dp>=0?'up':'down');
   tweenEq(eq); $('hdrPnl').textContent=`Heute ${sgn(dp)} € (${sgn(dp/S.dayStart*100)} %)`; $('hdrPnl').className='num '+(dp>=0?'up':'down');
@@ -762,12 +787,25 @@ function renderProgress(){
   put('ranks',TITLES.map((t,i)=>{ const l=i+1, un=[...SYMS.filter(s=>ASSETS[s].lvl===l&&l>1).map(s=>ASSETS[s].name), ...LEVS.filter(x=>x[1]===l&&l>1).map(x=>`Hebel ${x[0]}×`), ...THEMES.filter(x=>x[2]===l&&l>1).map(x=>`Thema ${x[1]}`), ...(BONUS[l]?[BONUS[l]]:[])];
     return `<div class="rk ${lv>=l?'got':''}"><span class="rn">${l}</span><span><b>${t}</b><small>${un.length?un.join(' · '):l===1?'Start: Nova, Aura, Krypton, Gold':'Ruhm und Ehre'} · ${xpFor(l)} XP</small></span></div>`; }).join(''));
   put('themes',THEMES.map(([id,n,l,c])=>{ const lk=id==='platin'?!(S.prestige>0):lv<l; return `<button class="th ${S.acc===id?'on':''} ${lk?'lock':''}" data-theme="${id}"><i style="background:${c}"></i>${lk?(id==='platin'?'🔒 Börsengang':'🔒 Lvl '+l):n}</button>`; }).join(''));
-  renderLeague(); renderIpo(); renderCareer(); renderWeekly();
+  renderLeague(); renderIpo(); renderCareer(); renderWeekly(); renderCards();
   put('avs',AVATARS.map(a=>`<button data-av="${a}" class="${(S.avatar||'🫵')===a?'on':''}">${a}</button>`).join(''));
   if(document.activeElement!==$('pname')) $('pname').value=S.name||'';
 }
 function applyAcc(){ if(S.acc&&S.acc!=='indigo') document.documentElement.dataset.acc=S.acc; else delete document.documentElement.dataset.acc; }
 function save(){ try{ localStorage.setItem('kurslauf.v2', JSON.stringify(S,(k,v)=>typeof v==='number'&&!Number.isInteger(v)?+v.toPrecision(9):v)); }catch(e){} }
+
+/* ---------- Sammelkarten ---------- */
+function cardTier(sym){ const w=(S.st.symWins||{})[sym]||0; let t=-1; CARD_T.forEach((c,i)=>{ if(w>=c[0]) t=i; }); return t; }
+function checkCard(sym){
+  S.cards=S.cards||{}; const t=cardTier(sym), had=S.cards[sym]??-1;
+  if(t>had){ S.cards[sym]=t; const c=CARD_T[t]; gift(c[3]); addXp(40*(t+1),true); toast(`🃏 ${c[1]}-Karte: ${ASSETS[sym].name}! +${fmtE(c[3],0)}`,'gold'); snd('ach'); confetti(60); checkAch(); }
+}
+function renderCards(){
+  S.cards=S.cards||{}; const got=SYMS.filter(s=>(S.cards[s]??-1)>=0).length;
+  put('cardsCard',`<h3>🃏 Sammelkarten <small>${got} / ${SYMS.length}</small></h3><p class="mute" style="margin:0 0 10px;font-size:13px">Gewinne Trades mit einem Wert, um seine Karte zu verbessern: Bronze (3), Silber (10), Gold (25), Diamant (60).</p><div class="cards">`+
+    SYMS.map(s=>{ const t=S.cards[s]??-1, a=ASSETS[s], w=(S.st.symWins||{})[s]||0, nx=CARD_T[t+1];
+      return `<div class="tc ${t>=0?'got':''}" style="--fr:${t>=0?CARD_T[t][2]:'var(--line)'}"><span class="ico ${a.cat}">${s.slice(0,2)}</span><b>${s}</b><small>${t>=0?CARD_T[t][1]:'—'}</small><i class="bar"><i style="width:${nx?Math.min(100,w/nx[0]*100):100}%"></i></i></div>`; }).join('')+'</div>');
+}
 
 /* ---------- Rekordtafel ---------- */
 function hof(k, e){ S.hof=S.hof||{days:[],trades:[]}; const l=S.hof[k]; l.push(e); l.sort((a,b)=>b.v-a.v); l.splice(5); }
@@ -981,6 +1019,7 @@ function bind(){
     else if(b.dataset.ach){ const a=ACH.find(x=>x.id===b.dataset.ach); toast(`${a.i} ${a.t}: ${a.d}${S.ach[a.id]?` · erreicht an Tag ${S.ach[a.id]}`:''}`, S.ach[a.id]?'gold':''); }
     else if(b.dataset.theme){ const th=THEMES.find(x=>x[0]===b.dataset.theme); if(th[0]==='platin'?!(S.prestige>0):levelOf(S.xp)<th[2]){ toast(th[0]==='platin'?'Platin gibt es nach deinem ersten Börsengang.':`Thema ${th[1]} gibt es ab Level ${th[2]}.`); return; } S.acc=th[0]; applyAcc(); renderProgress(); save(); }
     else if(b.dataset.buy){ buyUpg(b.dataset.buy); }
+    else if(b.dataset.prog){ if(S.prog&&S.prog.day===S.day&&S.idx<10){ S.prog.pick=b.dataset.prog; document.querySelectorAll('[data-prog]').forEach(x=>x.classList.toggle('on',x===b)); buzz(10); save(); } else toast('Tipps gehen nur vor bzw. ganz am Anfang des Tages.'); }
     else if(b.dataset.oc){ cancelOrder(+b.dataset.oc); }
     else if(b.dataset.av){ S.avatar=b.dataset.av; renderProgress(); buzz(8); save(); }
     else if(b.id==='chestBtn'){ openChest(); }
@@ -1036,7 +1075,7 @@ function start(){
   if(wheelFree()) setTimeout(()=>toast('🎡 Dein Gratis-Dreh am Glücksrad wartet im Shop!','gold'),1500);
   if(S.phase==='intro') intro(bline);
   else if(S.phase==='end'){ S.day++; startDayData(); S.phase='intro'; intro(bline); }
-  else { showOver(`<div class="kicker">Handelstag ${S.day}</div><h2>Willkommen zurück</h2>${bline}<p>Noch ${DAYLEN-S.idx} Kerzen bis Börsenschluss.${S.pos.length===1?' Deine Position ist noch offen.':S.pos.length?` Deine ${S.pos.length} Positionen sind noch offen.`:''}</p><div class="phasebox"><span class="mute">Marktphase</span><b class="${phCls(phase().id)}">${phase().n}</b>${phase().d}</div><button class="primary" id="go">Weiter handeln</button>`); $('go').onclick=()=>setRun(true); }
+  else { showOver(`<div class="kicker">Handelstag ${S.day}</div><h2>Willkommen zurück</h2>${bline}${evt()?`<div class="phasebox evbox"><span class="mute">Event-Tag!</span><b>${evt().i} ${evt().n}</b>${evt().d}</div>`:''}${S.idx<10?progBox():''}<p>Noch ${DAYLEN-S.idx} Kerzen bis Börsenschluss.${S.pos.length===1?' Deine Position ist noch offen.':S.pos.length?` Deine ${S.pos.length} Positionen sind noch offen.`:''}</p><div class="phasebox"><span class="mute">Marktphase</span><b class="${phCls(phase().id)}">${phase().n}</b>${phase().d}</div><button class="primary" id="go">Weiter handeln</button>`); $('go').onclick=()=>setRun(true); }
   R.booting=false;
   window.__kl={get S(){return S;}, step, makeNews, flashCrash, addXp, endDay, save, openWheel, coinBurst, doIpo};
 }
