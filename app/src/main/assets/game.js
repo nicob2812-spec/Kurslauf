@@ -267,21 +267,33 @@ const sh = id => (S.shop&&S.shop[id])||0;
 const comboMul = () => 1+0.1*Math.min(10,Math.max(0,S.st.streak));
 const xpMul = () => (S.boost&&S.boost.xp2===S.day?2:1)*(1+0.25*(S.prestige||0));  // Geschenke zählen nicht als Handelsgewinn
 const pnl = (p, px=price(p.sym)) => p.dir*(px/p.entry-1)*p.stake*p.lev;
-const equity = () => S.cash + S.pos.reduce((a,p)=>a+p.stake+Math.max(-p.stake,pnl(p)),0);
+const equity = () => S.cash + S.pos.reduce((a,p)=>a+p.stake+Math.max(-p.stake,pnl(p)),0) + (S.orders||[]).reduce((a,o)=>a+o.res,0);
 
 function open(dir){
   if(S.phase!=='run' && S.phase!=='pause'){ toast('Starte zuerst den Handelstag.'); return; }
   const sym=S.sym; if(!unlocked(sym)){ toast(`${ASSETS[sym].name} wird mit Level ${ASSETS[sym].lvl} freigeschaltet.`); buzz(30); return; }
-  const stake=Math.floor(+$('stake').value), lev=+$('lev').value, px=price(sym);
+  const stake=Math.floor(+$('stake').value), lev=+$('lev').value;
   if(lev>maxLev()){ toast('Dieser Hebel ist noch gesperrt.'); return; }
   if(!(stake>=50)){ toast('Mindesteinsatz 50 €.'); return; }
+  const slp=+$('sl').value/100, tpp=+$('tp').value/100;
+  const o={sym, dir, stake, lev, slp:$('useSl').checked&&slp>0?slp:0, tpp:$('useTp').checked&&tpp>0?tpp:0, trail:sh('trail')&&$('useTrail').checked&&slp>0?slp:0};
+  if(S.pro&&$('useLim').checked){
+    const lim=+String($('lim').value).replace(',','.'), px=price(sym);
+    if(!(lim>0)){ toast('Bitte einen Limit-Kurs eingeben.'); return; }
+    const fee=stake*lev*feeRate(); if(stake+fee>S.cash){ toast('Nicht genug freies Geld.'); buzz(30); return; }
+    S.cash-=stake+fee; S.orders=S.orders||[]; S.orders.push({...o, id:S.nid++, lim, below:lim<px, res:stake+fee});
+    toast(`⏱ Limit-Order: ${dir>0?'Long':'Short'} ${sym}, sobald der Kurs ${lim<px?'auf':'über'} ${fmtP(lim,sym)} ${lim<px?'fällt':'steigt'}`); snd('coin'); buzz(12);
+    log(`Limit-Order ${dir>0?'Long':'Short'} ${sym} bei ${fmtP(lim,sym)}`, null); ui(); renderPortfolio(); return;
+  }
   const fee=stake*lev*feeRate();
   if(stake+fee>S.cash){ toast('Nicht genug freies Geld.'); buzz(30); return; }
-  const slp=+$('sl').value/100, tpp=+$('tp').value/100, g=S.gen[sym];
+  S.cash-=stake+fee; openPos(o, fee);
+}
+function openPos(o, fee){
+  const {sym, dir, stake, lev}=o, px=price(sym), g=S.gen[sym];
   const p={id:S.nid++, sym, dir, entry:px, stake, lev, t:S.t,
-    sl: $('useSl').checked&&slp>0 ? px*(1-dir*slp) : null,
-    tp: $('useTp').checked&&tpp>0 ? px*(1+dir*tpp) : null, rsi:lastRsi(sym), news:g.nleft>0, insider:!!g.ins&&S.t-g.ins<=60*12, trail:sh('trail')&&$('useTrail').checked&&slp>0?slp:0, crash:!!(R.crashUntil&&S.t<R.crashUntil)};
-  S.cash-=stake+fee; S.st.fees+=fee; S.pos.push(p); S.st.opened++;
+    sl: o.slp ? px*(1-dir*o.slp) : null, tp: o.tpp ? px*(1+dir*o.tpp) : null, rsi:lastRsi(sym), news:g.nleft>0, insider:!!g.ins&&S.t-g.ins<=60*12, trail:o.trail||0, crash:!!(R.crashUntil&&S.t<R.crashUntil)};
+  S.st.fees+=fee; S.pos.push(p); S.st.opened++;
   S.dayStats.syms[sym]=1; S.dayStats.cats[ASSETS[sym].cat]=1;
   if(p.sl) bump('sl3'); bump('two', Object.keys(S.dayStats.syms).length, true); bump('cats', Object.keys(S.dayStats.cats).length, true);
   S.marks[sym].push({time:S.t, position:dir>0?'belowBar':'aboveBar', shape:dir>0?'arrowUp':'arrowDown', c:dir>0?'up':'down', text:(dir>0?'L ':'S ')+fmtP(px,sym)});
@@ -289,6 +301,12 @@ function open(dir){
   snd(dir>0?'buy':'sell'); buzz(18);
   drawMarks(); drawPosLines(); checkAch(); ui();
 }
+function checkOrders(){
+  for(const o of [...(S.orders||[])]){ const px=price(o.sym);
+    if(o.below?px<=o.lim:px>=o.lim){ S.orders=S.orders.filter(x=>x!==o); openPos(o, o.res-o.stake); S.st.limits=(S.st.limits||0)+1; toast(`⏱ Limit ausgelöst: ${o.dir>0?'Long':'Short'} ${o.sym} zu ${fmtP(px,o.sym)}`,'good'); }
+  }
+}
+function cancelOrder(id, quiet){ const o=(S.orders||[]).find(x=>x.id===id); if(!o) return; S.orders=S.orders.filter(x=>x!==o); S.cash+=o.res; if(!quiet){ toast('Limit-Order gelöscht, Geld zurück.'); ui(); renderPortfolio(); } }
 function close(p, px, why){
   const pl=Math.max(-p.stake, pnl(p,px)), fee=p.stake*p.lev*feeRate()*(px/p.entry); let net=pl-fee;
   S.cash+=p.stake+pl-fee;
@@ -310,7 +328,7 @@ function close(p, px, why){
   if(why!=='Manuell'){ toast(`${why} ${p.sym}: ${sgn(net)} €`, net>=0?'good':'bad'); }
   snd(net>=0?'win':'loss'); buzz(net>=0?25:40);
   flash(net>=0); floatPl(net, p.sym); if(net>0) coinBurst(Math.min(24,4+Math.round(net/60))); if(net<-300||why==='Liquidiert') shake();
-  addXp(xp); dailyEv('close',{p,net,why}); weekEv('close',{p,net,why}); trackEq(); checkAch();
+  if(net>0) hof('trades',{v:net,d:S.day,t:`${p.sym} ${p.dir>0?'Long':'Short'} ${p.lev}×`}); addXp(xp); dailyEv('close',{p,net,why}); weekEv('close',{p,net,why}); trackEq(); checkAch();
   drawMarks(); drawPosLines();
 }
 function closeHalf(p){
@@ -370,7 +388,7 @@ const dayChg = s => (price(s)/dayOpen(s)-1)*100;
 
 /* ---------- Ablauf ---------- */
 function step(){
-  advance(); checkStops(); hideNewsIfOld(); if(R.trailDirty&&S.sub===0){ R.trailDirty=false; drawPosLines(); }
+  advance(); checkOrders(); checkStops(); hideNewsIfOld(); if(R.trailDirty&&S.sub===0){ R.trailDirty=false; drawPosLines(); }
   if(S.sub===0 && S.idx>=DAYLEN){ endDay(); }
   render(false);
   if(S.sub===0){ trackEq(); if(curTab==='mkt') renderMarkets(); if(curTab==='pos') renderPortfolio(); }
@@ -383,6 +401,7 @@ function setRun(on){
 }
 function endDay(){
   setRun(false);
+  for(const o of [...(S.orders||[])]) cancelOrder(o.id,true);
   for(const p of [...S.pos]) close(p,price(p.sym),'Börsenschluss');
   const eq0=equity(), ret=(eq0/S.dayStart-1)*100, L=S.st;
   const zins=Math.round(S.cash*0.005*sh('zins')); if(zins>0) S.cash+=zins;
@@ -391,7 +410,7 @@ function endDay(){
   if(S.best==null||ret>S.best) S.best=ret;
   L.days++; if(ret>0){ L.green++; L.bestGreen=Math.max(L.bestGreen,L.green); } else L.green=0;
   L.eqHist.push({d:S.day,eq}); if(L.eqHist.length>200) L.eqHist.splice(1,L.eqHist.length-200);
-  dailyEv('day', ret); weekEv('day', ret); trackEq(); checkAch();
+  hof('days',{v:ret,d:S.day,t:`Tag ${S.day} · ${phase().n}`}); dailyEv('day', ret); weekEv('day', ret); trackEq(); checkAch();
   S.phase='end'; snd('bell'); buzz(40);
   if(ret>=5) confetti(120);
   S.nextPhase=pickPhase(); const np=PHASES.find(p=>p.id===S.nextPhase);
@@ -666,6 +685,8 @@ function ui(){
   const st=+$('stake').value||0, lev=+$('lev').value, sl=+$('sl').value, tp=+$('tp').value;
   put('preview',!S.pro?`Automatisch: Stop-Loss ${$('sl').value} %, Take-Profit ${$('tp').value} %. Risiko <span class="num down">${fmtE(st*lev*sl/100)}</span>, Ziel <span class="num up">${fmtE(st*lev*tp/100)}</span>`:`Größe <span class="num">${fmtE(st*lev,0)}</span>`+($('useSl').checked?` · Risiko <span class="num down">${fmtE(st*lev*sl/100)}</span>`:'')+($('useTp').checked?` · Ziel <span class="num up">${fmtE(st*lev*tp/100)}</span>`:'')+` · Gebühr ${fmtE(st*lev*FEE)}`);
   const ul=unlocked(sym); $('buy').disabled=!ul; $('sell').disabled=!ul;
+  const lim=S.pro&&$('useLim').checked; $('buy').firstChild.textContent=lim?'⏱ Long':'▲ Long'; $('sell').firstChild.textContent=lim?'⏱ Short':'▼ Short';
+  $('buy').querySelector('small').textContent=lim?'als Limit-Order':'Kurs steigt'; $('sell').querySelector('small').textContent=lim?'als Limit-Order':'Kurs fällt';
   renderPositions();
   const tot=S.pos.reduce((a,p)=>a+Math.max(-p.stake,pnl(p)),0);
   if(!S.pos.length&&sym===S.sotd){ put('strip',`<span class="sotd">⭐ Aktie des Tages: +50 % XP auf Gewinne</span><span class="num">${fmtE(S.cash,0)} frei</span>`); } else
@@ -706,7 +727,11 @@ function renderMarkets(){
   $('newsList').innerHTML=S.news.length?S.news.slice(0,25).map(n=>`<div class="nw"><span class="nt">T${n.day}<br>${hhmm(n.t)}</span><span style="flex:1">${esc(n.txt)}<em>${n.syms.slice(0,6).join(', ')}${n.syms.length>6?' …':''}</em></span><span class="ar ${n.dir>0?'up':n.dir<0?'down':''}">${n.rumor?'❓':n.dir>0?'▲':n.dir<0?'▼':'◆'}</span></div>`).join(''):'<p class="empty">Noch keine Nachrichten. Sobald der Handel läuft, kommen Eilmeldungen.</p>';
   if(S.news[0]) R.seenNews=S.news[0].id;
 }
+function renderOrders(){
+  const O=S.orders||[]; $('orders').innerHTML=O.length?`<div class="card"><h3>⏱ Limit-Orders <small>verfallen bei Börsenschluss</small></h3>${O.map(o=>`<div class="row"><span>${o.dir>0?'Long':'Short'} ${o.sym} ${o.lev}× ${fmtE(o.stake,0)} bei ${fmtP(o.lim,o.sym)} <small class="mute">(jetzt ${fmtP(price(o.sym),o.sym)})</small></span><button data-oc="${o.id}" style="min-height:34px">✕</button></div>`).join('')}</div>`:'';
+}
 function renderPortfolio(){
+  renderOrders(); renderHof();
   const L=S.st, h=[...L.eqHist, {d:S.day,eq:equity()}], vals=h.map(x=>x.eq), mn=Math.min(...vals), mx=Math.max(...vals), r=mx-mn||1, W=300, H=120;
   const pts=vals.map((v,i)=>[(vals.length===1?W:i/(vals.length-1)*W), H-6-(v-mn)/r*(H-16)]);
   const up=vals[vals.length-1]>=vals[0], c=up?'var(--up)':'var(--down)';
@@ -743,6 +768,14 @@ function renderProgress(){
 }
 function applyAcc(){ if(S.acc&&S.acc!=='indigo') document.documentElement.dataset.acc=S.acc; else delete document.documentElement.dataset.acc; }
 function save(){ try{ localStorage.setItem('kurslauf.v2', JSON.stringify(S,(k,v)=>typeof v==='number'&&!Number.isInteger(v)?+v.toPrecision(9):v)); }catch(e){} }
+
+/* ---------- Rekordtafel ---------- */
+function hof(k, e){ S.hof=S.hof||{days:[],trades:[]}; const l=S.hof[k]; l.push(e); l.sort((a,b)=>b.v-a.v); l.splice(5); }
+function renderHof(){
+  const H=S.hof||{days:[],trades:[]}, medal=i=>['🥇','🥈','🥉','4.','5.'][i];
+  const list=(l,f)=>l.length?l.map((e,i)=>`<div class="row"><span>${medal(i)} ${esc(e.t)}</span><span class="num up">${f(e.v)}</span></div>`).join(''):'<p class="empty" style="padding:8px">Noch keine Einträge.</p>';
+  $('hofCard').innerHTML=`<h3>🏛️ Rekordtafel</h3><small class="mute">Beste Handelstage</small>${list(H.days.filter(e=>e.v>0),v=>sgn(v)+' %')}<small class="mute" style="display:block;margin-top:10px">Beste Trades</small>${list(H.trades,v=>sgn(v,0)+' €')}`;
+}
 
 /* ---------- Karriere ---------- */
 function checkCareer(){
@@ -919,7 +952,7 @@ function tab(name){
   ui();
 }
 function sheet(on){ $('sheet').classList.toggle('show',on); $('scrim').classList.toggle('show',on); }
-function selectSym(s){ S.sym=s; setMode(null); drawPosLines(); render(true); drawMarks(); drawDraws(); buzz(6); }
+function selectSym(s){ S.sym=s; if($('useLim').checked) $('lim').value=String(+price(s).toFixed(ASSETS[s].dec)); setMode(null); drawPosLines(); render(true); drawMarks(); drawDraws(); buzz(6); }
 window.appBack=()=>{
   if(R.overClosable&&$('over').classList.contains('show')){ $('ok')?.click(); return true; }
   if($('sheet').classList.contains('show')){ sheet(false); return true; }
@@ -948,6 +981,7 @@ function bind(){
     else if(b.dataset.ach){ const a=ACH.find(x=>x.id===b.dataset.ach); toast(`${a.i} ${a.t}: ${a.d}${S.ach[a.id]?` · erreicht an Tag ${S.ach[a.id]}`:''}`, S.ach[a.id]?'gold':''); }
     else if(b.dataset.theme){ const th=THEMES.find(x=>x[0]===b.dataset.theme); if(th[0]==='platin'?!(S.prestige>0):levelOf(S.xp)<th[2]){ toast(th[0]==='platin'?'Platin gibt es nach deinem ersten Börsengang.':`Thema ${th[1]} gibt es ab Level ${th[2]}.`); return; } S.acc=th[0]; applyAcc(); renderProgress(); save(); }
     else if(b.dataset.buy){ buyUpg(b.dataset.buy); }
+    else if(b.dataset.oc){ cancelOrder(+b.dataset.oc); }
     else if(b.dataset.av){ S.avatar=b.dataset.av; renderProgress(); buzz(8); save(); }
     else if(b.id==='chestBtn'){ openChest(); }
     else if(b.dataset.boost){ buyBoost(b.dataset.boost); }
@@ -975,6 +1009,7 @@ function bind(){
   $('reset').onclick=()=>{ if(!armed){ armed=true; $('reset').textContent='Sicher? Nochmal tippen'; buzz(20); setTimeout(()=>{armed=false;$('reset').textContent='Zurücksetzen';},3000); return; }
     setRun(false); R.draws.forEach(d=>d.k==='h'?d.s.removePriceLine(d.o):chart.removeSeries(d.o)); R.draws=[]; newGame(); applyAcc(); R.h={}; drawPosLines(); render(true); drawMarks(); tab('trade'); loginCheck(); intro(); save(); };
   ['stake','lev','sl','tp','useSl','useTp'].forEach(id=>$(id).addEventListener('input',ui));
+  $('useLim').addEventListener('change',()=>{ if($('useLim').checked) $('lim').value=String(+price(S.sym).toFixed(ASSETS[S.sym].dec)); $('lim').disabled=!$('useLim').checked; ui(); });
   $('stake').addEventListener('focus',e=>e.target.select());
   document.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&e.target.matches('input')){ e.target.blur(); return; }

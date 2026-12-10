@@ -46,6 +46,7 @@
             <label class="slbox"><input id="useTp" type="checkbox" checked>TP %<input id="tp" type="number" min="0.1" step="0.1" value="3.0" inputmode="decimal" aria-label="Take-Profit in Prozent"></label>
           </div>
         </div>
+        <div class="adv limrow"><label><input id="useLim" type="checkbox">⏱ Limit-Order bei</label><input id="lim" type="text" inputmode="decimal" disabled aria-label="Limit-Kurs"></div>
         <label class="trailrow" id="trailRow"><input id="useTrail" type="checkbox">🪝 Stop nachziehen <small>läuft mit, wenn der Kurs für dich läuft</small></label>
         <div class="preview" id="preview"></div>
         <div class="go">
@@ -71,9 +72,11 @@
       <h1>Portfolio</h1>
       <div id="positions"></div>
       <button class="bigbtn danger" id="closeAll">Alle schließen</button>
+      <div id="orders"></div>
       <div class="card"><h3>Kontoverlauf <small id="eqHistLbl"></small></h3><div id="eqChart" class="eqchart"></div></div>
       <div class="card"><h3>Statistik</h3><div class="statgrid" id="statGrid"></div></div>
       <div class="card"><h3>Gewinn je Wert</h3><div id="perSym"></div></div>
+      <div class="card" id="hofCard"></div>
       <div class="card"><h3>Handelsjournal</h3><div class="log" id="log"></div></div>
     </section>
 

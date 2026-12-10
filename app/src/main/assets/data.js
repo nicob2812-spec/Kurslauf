@@ -173,6 +173,7 @@ const ACH = [
   {id:'ipo', i:'🔔', t:'Börsengang', d:'Deinen ersten Börsengang gemacht', x:500, f:s=>s.prestige>=1},
   {id:'ipo3', i:'🌠', t:'Serien-Gründer', d:'Drei Börsengänge gemacht', x:1000, f:s=>s.prestige>=3},
   {id:'combo', i:'🧨', t:'Combo-König', d:'Combo-Multiplikator ×2 erreicht', x:200, f:s=>s.st.streak>=10},
+  {id:'limit', i:'⏱️', t:'Geduldig', d:'5 Limit-Orders ausgelöst', x:80, f:s=>(s.st.limits||0)>=5},
   {id:'trail', i:'🪝', t:'Nachgezogen', d:'Ein nachziehender Stop hat Gewinn gesichert', x:60, f:s=>s.st.trailWins>=1}
 ];
 
@@ -181,6 +182,7 @@ const SHOP = [
   {id:'fee', i:'🧾', t:'Rabatt-Broker', d:'Jede Stufe senkt die Gebühren um 25 %.', p:[4000,12000,30000]},
   {id:'insider', i:'🕵️', t:'Insider-Netzwerk', d:'Stufe 1: Du erfährst oft 2 Kerzen vorher, dass eine Meldung kommt. Stufe 2: auch in welche Richtung.', p:[8000,25000]},
   {id:'analyst', i:'🔭', t:'Analysten-Abo', d:'Zeigt im Chart eine Einschätzung zum Trend. Stufe 1 liegt zu 70 % richtig, Stufe 2 zu 85 %.', p:[6000,20000]},
+  {id:'limit', i:'⏱️', t:'Geduldig', d:'5 Limit-Orders ausgelöst', x:80, f:s=>(s.st.limits||0)>=5},
   {id:'trail', i:'🪝', t:'Nachziehender Stop', d:'Schaltet „Stop nachziehen“ frei: Der Stop-Loss wandert automatisch mit, wenn der Kurs für dich läuft.', p:[7500]},
   {id:'zins', i:'🏦', t:'Zinskonto', d:'Freies Geld bekommt nach jedem Handelstag 0,5 % Zinsen pro Stufe.', p:[5000,15000,40000]},
   {id:'bonus', i:'🎁', t:'VIP-Status', d:'Täglicher Login-Bonus und Challenge-Belohnung +50 % pro Stufe.', p:[6000,18000]},

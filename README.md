@@ -9,7 +9,7 @@ Jeder Push auf `main` baut automatisch eine neue APK (GitHub Actions → „APK 
 Die fertige Datei liegt unter **Releases** (rechts auf der Repo-Seite).
 
 ## Installieren
-1. `Kurslauf-3.1.X.apk` aus dem neuesten Release runterladen.
+1. `Kurslauf-3.2.X.apk` aus dem neuesten Release runterladen.
 2. Datei öffnen. Android fragt einmal, ob der Browser/Dateimanager „Apps aus unbekannten Quellen“
    installieren darf → erlauben → zurück → Installieren.
 3. Bei „Play Protect“-Hinweis: „Trotzdem installieren“.

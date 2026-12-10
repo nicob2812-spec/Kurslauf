@@ -29,7 +29,7 @@ jobs:
       - name: APK umbenennen
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk out/Kurslauf-3.1.${{ github.run_number }}.apk
+          cp app/build/outputs/apk/release/app-release.apk out/Kurslauf-3.2.${{ github.run_number }}.apk
           ls -la out
 
       - uses: actions/upload-artifact@v4
@@ -41,7 +41,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v3.1.${{ github.run_number }}" out/*.apk \
-            --title "Kurslauf 3.1.${{ github.run_number }}" \
+          gh release create "v3.2.${{ github.run_number }}" out/*.apk \
+            --title "Kurslauf 3.2.${{ github.run_number }}" \
             --notes "Neue APK. Runterladen, öffnen, installieren. Dein Spielstand bleibt beim Update erhalten." \
             --latest

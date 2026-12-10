@@ -379,3 +379,10 @@ h2.sub small{font-size:13px;color:var(--mute);font-weight:500}
 .tickup{animation:tku .5s}.tickdn{animation:tkd .5s}
 @keyframes tku{30%{background:color-mix(in srgb,var(--up) 35%,transparent)}}
 @keyframes tkd{30%{background:color-mix(in srgb,var(--down) 35%,transparent)}}
+
+.limrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px}
+.limrow label{display:flex;align-items:center;gap:6px;flex:none}
+.limrow input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.limrow input[type=text]{flex:1;font:600 15px "JetBrains Mono",monospace;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:38px;outline:none;text-align:right}
+.limrow input:disabled{opacity:.5}
+#hofCard small.mute{font-size:12px}
