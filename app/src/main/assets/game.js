@@ -624,6 +624,7 @@ function ui(){
   document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===S.speed));
   document.querySelectorAll('[data-ct]').forEach(b=>b.classList.toggle('on',b.dataset.ct===S.ctype));
   document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('on',b.dataset.cat===R.cat));
+  { const sp=SPEEDS.find(x=>x[0]===S.speed)||SPEEDS[0], i=SPEEDS.indexOf(sp); $('spdBtn').textContent=`${'▸'.repeat(i+1)} ${sp[1]}`; $('spdBtn').classList.toggle('fast',i>=2); }
   $('dayLbl').textContent=`Tag ${S.day}`; $('dayBar').style.width=Math.min(100,S.idx/DAYLEN*100)+'%'; $('dayLeft').textContent=`${Math.max(0,DAYLEN-S.idx)} Kerzen`;
   const run=S.phase==='run';
   put('play', run?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>');
@@ -884,6 +885,7 @@ function bind(){
     if(b.id==='dH'||b.id==='dT') sheet(false);
   });
   $('play').onclick=()=>{ buzz(10); if(S.phase==='end') return; if(S.phase==='intro'){ setRun(true); return; } setRun(S.phase!=='run'); };
+  $('spdBtn').onclick=()=>{ const i=SPEEDS.findIndex(x=>x[0]===S.speed); S.speed=SPEEDS[(i+1)%SPEEDS.length][0]; buzz(8); if(S.phase==='run') setRun(true); else ui(); toast(`Tempo: ${SPEEDS.find(x=>x[0]===S.speed)[1]}`); save(); };
   $('acctBtn').onclick=()=>tab('acc'); $('gearBtn').onclick=()=>tab('acc');
   $('sndBtn').onclick=()=>{ S.snd=S.snd===false; ui(); snd('coin'); save(); };
   $('toolsBtn').onclick=()=>sheet(true); $('scrim').onclick=()=>sheet(false);

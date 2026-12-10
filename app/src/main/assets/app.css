@@ -345,3 +345,6 @@ h2.sub small{font-size:13px;color:var(--mute);font-weight:500}
 .wheelbox .ptr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:24px solid var(--ink);filter:drop-shadow(0 2px 4px rgb(0 0 0/.4));z-index:2}
 .wheelbox .hub{position:absolute;inset:40%;border-radius:50%;background:var(--card);border:4px solid var(--ink);display:grid;place-items:center;font-size:22px}
 .prize{font-size:30px;font-weight:700;text-align:center;margin:0 0 12px;min-height:40px}
+
+.spdbtn{min-height:30px;padding:3px 10px;border-radius:999px;font:700 12.5px "Space Grotesk",sans-serif;background:var(--card2);color:var(--ink);flex:none;display:flex;align-items:center;gap:4px}
+.spdbtn.fast{background:color-mix(in srgb,var(--acc) 22%,var(--card2));color:var(--acc)}
